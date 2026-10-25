@@ -268,7 +268,7 @@ function ExportConfirm({
   }, [showHelpText]);
 
   const onTracksHelpPress = useCallback(() => {
-    showHelpText({ text: i18n.t('Not all formats support all track types, and LosslessCut is unable to properly cut some track types, so you may have to sacrifice some tracks by disabling them in order to get correct result.') });
+    showHelpText({ text: i18n.t('Not all formats support all track types, and ClipManager is unable to properly cut some track types, so you may have to sacrifice some tracks by disabling them in order to get correct result.') });
   }, [showHelpText]);
 
   const onCutFileTemplateHelpPress = useCallback(() => {

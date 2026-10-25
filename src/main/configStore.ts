@@ -3,7 +3,7 @@ import Store from 'electron-store';
 import electron from 'electron';
 import { join, dirname } from 'node:path';
 import assert from 'node:assert';
-import { copyFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir } from 'node:fs/promises';
 
 import type { KeyBinding, Config } from '../common/types.js';
 import logger from './logger.js';
@@ -250,9 +250,36 @@ async function tryBackupConfigFile(oldConfigVersion: number, appVersion: string)
   }
 }
 
+async function migrateLegacyUserData() {
+  const currentDir = app.getPath('userData');
+  const legacyDir = join(app.getPath('appData'), 'LosslessCut');
+  if (currentDir === legacyDir) return;
+  if (await pathExists(join(currentDir, configFileName))) return;
+  if (!(await pathExists(join(legacyDir, configFileName)))) return;
+
+  try {
+    await mkdir(currentDir, { recursive: true });
+    await copyFile(join(legacyDir, configFileName), join(currentDir, configFileName));
+
+    for (const subPath of ['Local Storage', 'Session Storage']) {
+      const source = join(legacyDir, subPath);
+      if (await pathExists(source)) {
+        // eslint-disable-next-line no-await-in-loop
+        await cp(source, join(currentDir, subPath), { recursive: true, force: true, errorOnExist: false });
+      }
+    }
+
+    logger.info('Migrated legacy user data', { from: legacyDir, to: currentDir });
+  } catch (err) {
+    logger.error('Failed to migrate legacy user data', err);
+  }
+}
+
 export async function init({ customConfigDir }: { customConfigDir: string | undefined }) {
   customStoragePath = customConfigDir ?? await lookForNeighbourConfigFile();
   if (customStoragePath) logger.info('customStoragePath', customStoragePath);
+
+  if (customStoragePath == null) await migrateLegacyUserData();
 
   await tryCreateStore({ customStoragePath });
 

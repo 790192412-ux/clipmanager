@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/src/renderer/src';
-const REPORT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_css-conflicts.txt';
+const ROOT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src';
+const REPORT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_css-conflicts.txt';
 
 const files = [];
 (function walk(dir) {

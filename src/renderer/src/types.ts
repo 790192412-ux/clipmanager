@@ -24,7 +24,7 @@ export type SegmentTags = z.infer<typeof segmentTagsSchema>
 export type EditingSegmentTags = Record<string, SegmentTags>
 
 // todo remove some time in the future
-export const llcProjectV1Schema = z.object({
+export const projectV1Schema = z.object({
   version: z.literal(1),
   mediaFileName: z.string().optional(),
   cutSegments: z.object({
@@ -35,7 +35,7 @@ export const llcProjectV1Schema = z.object({
   }).array(),
 });
 
-export const llcProjectV2Schema = z.object({
+export const projectV2Schema = z.object({
   version: z.literal(2),
   mediaFileName: z.string().optional(),
   cutSegments: z.object({
@@ -47,7 +47,7 @@ export const llcProjectV2Schema = z.object({
   }).array(),
 });
 
-export type LlcProject = z.infer<typeof llcProjectV2Schema>
+export type ClipManagerProject = z.infer<typeof projectV2Schema>
 
 export interface SegmentBase {
   start: number,
@@ -85,11 +85,11 @@ export interface InverseCutSegment extends DefiniteSegmentBase {
 
 export type PlaybackMode = 'loop-segment-start-end' | 'loop-segment' | 'play-segment-once' | 'play-selected-segments' | 'loop-selected-segments';
 
-export type EdlFileType = 'llc' | 'csv' | 'csv-frames' | 'cutlist' | 'xmeml' | 'fcpxml' | 'dv-analyzer-summary-txt' | 'cue' | 'pbf' | 'edl' | 'srt' | 'otio';
+export type EdlFileType = 'cmproj' | 'llc' | 'csv' | 'csv-frames' | 'cutlist' | 'xmeml' | 'fcpxml' | 'dv-analyzer-summary-txt' | 'cue' | 'pbf' | 'edl' | 'srt' | 'otio';
 
 export type EdlImportType = 'youtube' | EdlFileType;
 
-export type EdlExportType = 'csv' | 'tsv-human' | 'csv-human' | 'csv-frames' | 'srt' | 'llc';
+export type EdlExportType = 'csv' | 'tsv-human' | 'csv-human' | 'csv-frames' | 'srt' | 'cmproj';
 
 export type TunerType = 'wheelSensitivity' | 'waveformHeight' | 'keyboardNormalSeekSpeed' | 'keyboardSeekSpeed2' | 'keyboardSeekSpeed3' | 'keyboardSeekAccFactor';
 
@@ -173,12 +173,12 @@ export interface BsfAspectRatioParams {
 export const dispositionOptions = ['default', 'dub', 'original', 'comment', 'lyrics', 'karaoke', 'forced', 'hearing_impaired', 'visual_impaired', 'clean_effects', 'attached_pic', 'captions', 'descriptions', 'dependent', 'metadata'] as const;
 export const contentDispositionOptionsSchema = z.enum(dispositionOptions);
 export type ContentDispositionOptions = z.infer<typeof contentDispositionOptionsSchema>;
-export const deleteDispositionValue = 'llc_disposition_remove' as const;
+export const deleteDispositionValue = 'clipmanager_disposition_remove' as const;
 
 
 export interface StreamParams {
   metadata: Record<string, string>,
-  disposition?: ContentDispositionOptions | 'llc_disposition_remove' | undefined,
+  disposition?: ContentDispositionOptions | 'clipmanager_disposition_remove' | undefined,
   bsfH264Mp4toannexb?: boolean,
   bsfHevcMp4toannexb?: boolean,
   bsfHevcAudInsert?: boolean,

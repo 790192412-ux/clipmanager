@@ -64,7 +64,7 @@ export default ({ appendFfmpegCommandLog, formatTimecode, treatInputFileModified
     // capture frames with timestamps
     // see https://github.com/mifi/lossless-cut/issues/1139
 
-    const tmpSuffix = 'llc-tmp-frame-capture-';
+    const tmpSuffix = 'clipmanager-tmp-frame-capture-';
     const outPathTemplate = getSuffixedOutPath({ customOutDir, filePath, nameSuffix: getSuffix(`${tmpSuffix}%d`) });
     const args = await ffmpeg.captureFrames({ from: fromTime, to: toTime, videoPath: filePath, outPathTemplate, captureFormat, quality, filter, framePts: true, onProgress });
     appendFfmpegCommandLog(args);

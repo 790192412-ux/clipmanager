@@ -11,8 +11,8 @@ process.noAsar = true;
 const ROOT = path.join(os.tmpdir(), 'obs-probe-left');
 const profile = path.join(ROOT, 'profile');
 const vault = path.join(ROOT, 'vault');
-const OUT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-left.json';
-const LOG = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-probe.log';
+const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-left.json';
+const LOG = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-probe.log';
 const log = (m) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch { /* ignore */ } };
 fs.writeFileSync(LOG, '');
 process.on('uncaughtException', (e) => { log('UNCAUGHT ' + (e && e.stack ? e.stack : e)); process.exit(1); });
@@ -159,7 +159,7 @@ try {
   fs.writeFileSync(OUT, JSON.stringify({ base, menu }, null, 2), 'utf8');
   log('written');
   const shot = await send('Page.captureScreenshot', { format: 'png' });
-  if (shot.result?.data) fs.writeFileSync('E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-left.png', Buffer.from(shot.result.data, 'base64'));
+  if (shot.result?.data) fs.writeFileSync('E:/02.Areas/AI-Tools/ClipManager-dev/_obs-left.png', Buffer.from(shot.result.data, 'base64'));
 } finally {
   try { ws.close(); } catch { /* ignore */ }
   child.kill();

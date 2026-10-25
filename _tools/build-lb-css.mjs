@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 
 const SRC = 'E:/02.Areas/AI-Tools/LocalBase/src/renderer/src/styles.css';
-const OUT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/src/renderer/src/custom/lb.css';
+const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src/custom/lb.css';
 
 // 允许出现的 class 名 —— P1.17 收紧：只留「本项目仍在使用、且 Obsidian 原文里没有对应物」的那批。
 // 已剔除：ribbon*（换 .workspace-ribbon）、side-switch/view-switch-btn（换 .workspace-tab-header*）、

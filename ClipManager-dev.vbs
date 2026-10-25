@@ -1,4 +1,4 @@
-' LosslessCut dev launcher -- no console window.
+' ClipManager dev launcher -- no console window.
 ' Logs: _logs\dev.out.log / _logs\dev.err.log (created automatically)
 Option Explicit
 Dim fso, sh, root, parent, node, cmd, logDir, logOut, logErr
@@ -16,7 +16,7 @@ If fso.FileExists(fso.BuildPath(parent, "node\node.exe")) Then
 End If
 
 If Not fso.FileExists(fso.BuildPath(root, "ffmpeg\win32-x64\lib\ffmpeg.exe")) Then
-  MsgBox "ffmpeg\win32-x64\lib\ffmpeg.exe is missing." & vbCrLf & "Videos will show as unsupported.", 48, "LosslessCut dev"
+  MsgBox "ffmpeg\win32-x64\lib\ffmpeg.exe is missing." & vbCrLf & "Videos will show as unsupported.", 48, "ClipManager dev"
 End If
 
 logDir = fso.BuildPath(root, "_logs")

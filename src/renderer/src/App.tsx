@@ -60,7 +60,7 @@ import {
 } from './ffmpeg';
 import { shouldCopyStreamByDefault, getAudioStreams, getRealVideoStreams, isAudioDefinitelyNotSupported, willPlayerProperlyHandleVideo, doesPlayerSupportHevcPlayback, getSubtitleStreams, enableVideoTrack, enableAudioTrack, canHtml5PlayerPlayStreams, isMatroska } from './util/streams';
 import { needsHvc1Tag } from './util/metadata';
-import { exportEdlFile, readEdlFile, loadLlcProject, askForEdlImport } from './edlStore';
+import { exportEdlFile, readEdlFile, loadClipManagerProject, askForEdlImport } from './edlStore';
 import { formatYouTube, getFrameCountRaw, formatTsvHuman } from './edlFormats';
 import {
   getOutPath, getOutDir,
@@ -132,7 +132,7 @@ import TaskProgress from './custom/TaskProgress';
 import { ImageInfoPanel, RightPanelEmpty } from './custom/RightPanelPlaceholder';
 import mainApi from './mainApi.js';
 import type { AppEvent } from '../../main/index.js';
-import { appName } from '../../main/common.js';
+import { appDisplayName, projectSubdir } from '../../common/brand.js';
 import { parse as parsePath, join as pathJoin, basename, dirname } from './util/path';
 
 // 第 46 轮：重组件按需加载，减少 dev 首屏模块图和打包体积。
@@ -387,7 +387,7 @@ function App() {
   const showOsNotification = useCallback((text: string) => {
     if (hideOsNotifications == null) {
       // on Linux app name is not shown in notification, see https://github.com/mifi/lossless-cut/issues/2794
-      if (isLinux) mainApi.sendOsNotification({ title: appName, body: text });
+      if (isLinux) mainApi.sendOsNotification({ title: appDisplayName, body: text });
       else mainApi.sendOsNotification({ title: text });
     }
   }, [hideOsNotifications]);
@@ -1063,7 +1063,7 @@ function App() {
     if (!firstPath) return;
 
     try {
-      // need to ensure the output dir is writable, because the user might not yet have opened a file, and so MAS might not yet have access to write the dir
+      // need to ensure the output dir is writable, because the user might not yet have opened a file
       const newCustomOutDir = await ensureWritableOutDir({ inputPath: firstPath, outDir: customOutDir });
       if (newCustomOutDir !== customOutDir) {
         // throw user back to the concat dialog because now things might have changed (which could affect overwriting files etc!)
@@ -1571,7 +1571,7 @@ function App() {
   const loadMedia = useCallback(async ({ filePath: fp, projectPath, tabMode = 'replace' }: { filePath: string, projectPath?: string | undefined, tabMode?: OpenTabMode }): Promise<boolean> => {
     async function tryOpenProjectPath(path: string) {
       if (!(await mainApi.pathExists(path))) return false;
-      await loadEdlFile({ path, type: 'llc' });
+      await loadEdlFile({ path, type: 'cmproj' });
       return true;
     }
 
@@ -1579,11 +1579,10 @@ function App() {
 
     async function tryFindAndLoadProjectFile({ chapters, cod }: { chapters: FFprobeChapter[], cod: string | undefined }) {
       async function tryOpenSourceProjectPath(path: string) {
-        // MAS only allows fs.access (pathExists) if we don't have access to input dir yet, so check first if the file exists,
-        // so we don't need to annoy the user by asking for permission if the project file doesn't exist
+        // Check first if the file exists, so we don't need to annoy the user if the project file doesn't exist
         if (!(await mainApi.pathExists(path))) return false;
         await ensureAccessToSourceDir(fp);
-        await loadEdlFile({ path, type: 'llc' });
+        await loadEdlFile({ path, type: 'cmproj' });
         return true;
       }
 
@@ -1684,7 +1683,7 @@ function App() {
 
       // eslint-disable-next-line unicorn/prefer-ternary
       if (projectPath) {
-        await loadEdlFile({ path: projectPath, type: 'llc' });
+        await loadEdlFile({ path: projectPath, type: 'cmproj' });
       } else {
         await tryFindAndLoadProjectFile({ chapters: ffprobeMeta.chapters, cod });
       }
@@ -1771,22 +1770,23 @@ function App() {
 
   const seekAccelerationRef = useRef(1);
 
-  const userOpenSingleFile = useCallback(async ({ path: pathIn, isLlcProject, tabMode = 'replace' }: { path: string, isLlcProject?: boolean, tabMode?: OpenTabMode }): Promise<boolean> => {
+  const userOpenSingleFile = useCallback(async ({ path: pathIn, isProject, tabMode = 'replace' }: { path: string, isProject?: boolean, tabMode?: OpenTabMode }): Promise<boolean> => {
     let path = pathIn;
     let projectPath: string | undefined;
 
-    // Open .llc AND media referenced within
-    if (isLlcProject) {
-      console.log('Loading LLC project', path);
-      const project = await loadLlcProject(path);
+    // Open .cmproj / legacy .llc AND media referenced within
+    if (isProject) {
+      console.log('Loading ClipManager project', path);
+      const project = await loadClipManagerProject(path);
       const { mediaFileName } = project;
 
       console.log({ mediaFileName });
       if (!mediaFileName) return false;
 
-      const mediaFilePath = pathJoin(dirname(path), mediaFileName);
+      const projectDir = dirname(path);
+      const mediaSearchDir = basename(projectDir) === projectSubdir ? dirname(projectDir) : projectDir;
+      const mediaFilePath = pathJoin(mediaSearchDir, mediaFileName);
 
-      // Note: MAS doesn't allow anything else than fs.access before the user has granted our app access to input dir
       if (!(await mainApi.pathExists(mediaFilePath))) {
         errorToast(i18n.t('The media file referenced by the project file you tried to open does not exist in the same directory as the project file: {{mediaFileName}}', { mediaFileName }));
         return false;
@@ -2125,7 +2125,7 @@ function App() {
       try {
         setWorking({ text: i18n.t('Loading file') });
 
-        // If it's a project file (not llc) and we have an already opened file, import segments from the project
+        // If it's a project file and we have an already opened file, import segments from the project
         const matchingImportProjectType = getImportProjectType(firstNewFilePath);
         if (matchingImportProjectType) {
           if (!checkFileOpened()) return;
@@ -2134,7 +2134,7 @@ function App() {
         }
 
         const filePathLowerCase = firstNewFilePath.toLowerCase();
-        const isLlcProject = filePathLowerCase.endsWith('.llc');
+        const isProject = filePathLowerCase.endsWith('.cmproj') || filePathLowerCase.endsWith('.llc');
 
         // Need to ask the user what to do if more than one option
         const inputOptions: { open?: string, project?: string, tracks?: string, subtitles?: string, addToBatch?: string, mergeWithCurrentFile?: string } = {};
@@ -2144,7 +2144,7 @@ function App() {
         }
 
         if (isFileOpened && newFilePaths.length === 1) {
-          if (isLlcProject) inputOptions.project = i18n.t('Load segments from the new file, but keep the current media');
+          if (isProject) inputOptions.project = i18n.t('Load segments from the new file, but keep the current media');
           else if (filePathLowerCase.endsWith('.srt')) inputOptions.subtitles = i18n.t('Convert subtitiles into segments');
           inputOptions.tracks = i18n.t('Include all tracks from the new file');
         }
@@ -2161,11 +2161,11 @@ function App() {
         else if (newFilePaths.length === 1) openFileResponse = 'open';
 
         if (openFileResponse === 'open') {
-          await userOpenSingleFile({ path: firstNewFilePath, isLlcProject, tabMode: 'new' });
+          await userOpenSingleFile({ path: firstNewFilePath, isProject, tabMode: 'new' });
           return;
         }
         if (openFileResponse === 'project') {
-          await loadEdlFile({ path: firstNewFilePath, type: 'llc' });
+          await loadEdlFile({ path: firstNewFilePath, type: 'cmproj' });
           return;
         }
         if (openFileResponse === 'subtitles') {
@@ -2877,7 +2877,7 @@ function App() {
     if (!checkFileOpened()) return;
 
     await withErrorHandling(async () => {
-      const edl = await askForEdlImport({ type, fps: detectedFps, fileDuration, defaultPath: type === 'llc' ? getOutDir(customOutDir, filePath) : getFileDir(filePath) });
+      const edl = await askForEdlImport({ type, fps: detectedFps, fileDuration, defaultPath: type === 'cmproj' ? getOutDir(customOutDir, filePath) : getFileDir(filePath) });
       if (edl.length > 0) loadCutSegments({ segments: edl, append: true, clampDuration: fileDuration });
     }, i18n.t('Failed to import project file'));
   }, [checkFileOpened, customOutDir, detectedFps, fileDuration, filePath, loadCutSegments, withErrorHandling]);

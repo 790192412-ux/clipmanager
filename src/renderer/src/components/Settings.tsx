@@ -319,7 +319,7 @@ function Settings({
             )}
 
             {showAdvancedSettings && (
-            <SettingItem name={t('Store project file (.llc) in the working directory or next to loaded media file?')}>
+            <SettingItem name={t('Store project file (.cmproj) in the working directory or next to loaded media file?')}>
               <Button disabled={!autoSaveProjectFile} onClick={toggleStoreProjectInWorkingDir}>
                 {storeProjectInWorkingDir ? <FolderIcon style={{ verticalAlign: 'middle', fontSize: '1.1em', marginRight: '.3em' }} /> : <FileIcon style={{ verticalAlign: 'middle', fontSize: '1.1em', marginRight: '.3em' }} />}
                 {storeProjectInWorkingDir ? t('Store in working directory') : t('Store next to media file')}
@@ -345,7 +345,7 @@ function Settings({
             )}
 
             {showAdvancedSettings && (
-            <SettingItem name={t('Allow multiple instances of LosslessCut to run concurrently? (experimental)')}>
+            <SettingItem name={t('Allow multiple instances of ClipManager to run concurrently? (experimental)')}>
               <Switch checked={allowMultipleInstances} onCheckedChange={setAllowMultipleInstances} />
             </SettingItem>
             )}

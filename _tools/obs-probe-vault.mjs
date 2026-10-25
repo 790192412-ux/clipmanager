@@ -9,8 +9,8 @@ process.noAsar = true;
 
 const ROOT = path.join(os.tmpdir(), 'obs-probe-vault');
 const profile = path.join(ROOT, 'profile');
-const OUT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-vault.json';
-const LOG = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-probe-vault.log';
+const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-vault.json';
+const LOG = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-probe-vault.log';
 const log = (m) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch { /* ignore */ } };
 fs.writeFileSync(LOG, '');
 process.on('uncaughtException', (e) => { log('UNCAUGHT ' + (e && e.stack ? e.stack : e)); process.exit(1); });

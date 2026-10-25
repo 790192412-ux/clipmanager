@@ -11,7 +11,7 @@ export async function askExtractFramesAsImages({ segmentsNumFrames, plural, fps 
     input: 'radio',
     inputValue: 'thumbnailFilter',
     showCancelButton: true,
-    customClass: { input: 'swal2-losslesscut-radio' },
+    customClass: { input: 'swal2-clipmanager-radio' },
     inputOptions: {
       thumbnailFilter: i18n.t('Capture the best image every nth second'),
       selectNthSec: i18n.t('Capture exactly one image every nth second'),

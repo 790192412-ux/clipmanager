@@ -1,11 +1,24 @@
 # 本 fork 改了什么
 
+- 名称：**ClipManager（剪辑素材管理器）**
 - 基座：`mifi/lossless-cut` **3.70.1**（上游 `master` 快照）
 - 许可证：**GPL-2.0-only**，`LICENSE` 原样保留
 - 状态：**已与上游断连**（无 remote、无 upstream 历史、无自动同步）
-- 显示名：`LosslessCut`（配置目录和 exe 名保持不变）
-- 包名/AppID：`losslesscut-personal` / `com.mengsheng.losslesscut`
-- 版本：从 `3.70.1` 起改为个人版 `0.1.0`
+- 内部名/exe：`ClipManager`
+- 显示名：`剪辑素材管理器`
+- 包名/AppID：`clipmanager-personal` / `com.mengsheng.clipmanager`
+- 版本：`0.2.0`
+- 配置：`%APPDATA%\ClipManager`（旧 `%APPDATA%\LosslessCut` 自动迁移）
+- 工程：新 `.cmproj` / `.clipmanager`；旧 `.llc` / `.losslesscut` 只读兼容
+
+## 定位
+
+不是通用 NLE，而是**本地剪辑素材库**：
+
+- 文件夹/路径管理
+- 素材浏览（树、图片、拖拽、多选、回收站、即时刷新）
+- 片段预命名与标签
+- 无损剪切 / Remux / 合并 / 文件夹转换
 
 ## 主要改动
 
@@ -19,6 +32,10 @@
 | 6 | 合并、Remux、文件夹转换、图片查看 | `custom/RemuxDialog.tsx`、`ImageViewer.tsx` 等 | 自用流程收口 |
 | 7 | 只保留 en / 简体 / 繁体 | `src/common/i18n.ts`、`locales/` | 减少体积和语言干扰 |
 | 8 | 删除上游联网/发布链路 | `updateChecker`、`WhatsNew`、`mifi.ts`、Help 外链 | 纯本地个人项目 |
+| 9 | 清理 store/遥测残留 | `checkAppPath`、`mustDisallowVob`、`isStoreBuild`、`ky` | 去掉隐藏上报和无效分支 |
+| 10 | 更名 ClipManager + 新图标 | `src/common/brand.ts`、`icon.svg`、`package.json` | 从“LosslessCut 定制”转为素材管理器 |
+| 11 | 新工程格式 | `edlStore.ts`、`useSegmentsAutoSave.ts` | `.cmproj` / `.clipmanager` |
+| 12 | 用户数据迁移 | `configStore.ts` | 旧设置/最近素材库/标签页不丢 |
 
 ## 维护约定
 

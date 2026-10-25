@@ -699,18 +699,19 @@
   padding: 20px 0;
 }
 
-/* Obsidian 这里是 128×94.5 的 logo 图；我们没有可用的 PNG，改用 LocalBase 同款字标块 */
 .lb .vault-manager .splash-brand-logo {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 72px;
   height: 72px;
+}
+
+.lb .vault-manager .splash-brand-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
   border-radius: 18px;
-  background-color: var(--interactive-accent);
-  color: var(--text-on-accent, #fff);
-  font-size: 34px;
-  font-weight: 700;
 }
 
 .lb .vault-manager .splash-brand-logo-text {

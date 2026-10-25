@@ -59,7 +59,7 @@ code.highlighted {
   border-radius: .1em;
 }
 
-.swal2-losslesscut-radio {
+.swal2-clipmanager-radio {
   font-size: 0.8em;
   flex-direction: column;
   /* !important is important: https://github.com/mifi/lossless-cut/issues/541#issuecomment-750003650 */

@@ -34,7 +34,7 @@ export default ({ port, onKeyboardAction, onAwaitAppEvent }: {
 
   const apiRouter = express.Router();
 
-  app.get('/', (_req, res) => res.send('LosslessCut personal HTTP API'));
+  app.get('/', (_req, res) => res.send('ClipManager HTTP API'));
 
   app.use('/api', apiRouter);
 

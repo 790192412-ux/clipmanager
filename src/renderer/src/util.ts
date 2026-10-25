@@ -9,7 +9,7 @@ import confetti from 'canvas-confetti';
 import invariant from 'tiny-invariant';
 
 import { ffmpegExtractWindow } from './util/constants';
-import { appName } from '../../main/common';
+import { appDisplayName } from '../../common/brand';
 import type { EnableImportChapters, Html5ifyMode } from '../../common/types';
 import { UserFacingError } from '../errors';
 import type { FFprobeFormat } from '../../common/ffprobe';
@@ -356,7 +356,7 @@ export function setDocumentTitle({ working, progress }: {
     parts.push(working);
   }
 
-  parts.push(`${appName} ${appVersion}`);
+  parts.push(`${appDisplayName} ${appVersion}`);
 
   document.title = parts.join(' - ');
 }

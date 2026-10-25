@@ -3,7 +3,7 @@ import { useDebounce } from 'use-debounce';
 import isEqual from 'lodash/isEqual';
 
 import isDev from '../isDev';
-import { saveLlcProject } from '../edlStore';
+import { saveClipManagerProject } from '../edlStore';
 import { mapSaveableSegments } from '../segments';
 import { getSuffixedOutPath } from '../util';
 import { basename, dirname, extname, join } from '../util/path';
@@ -19,16 +19,17 @@ export default ({ autoSaveProjectFile, storeProjectInWorkingDir, filePath, custo
   customOutDir: string | undefined,
   cutSegments: StateSegment[],
 }) => {
-  const projectSuffix = 'proj.llc';
-  const projectSubdir = '.losslesscut';
-  // 第 41 轮：自动保存的工程文件收进隐藏目录，目录树本来就会跳过 . 开头的目录
+  const projectSuffix = 'proj.cmproj';
+  const projectSubdir = '.clipmanager';
+  const legacyProjectSuffix = 'proj.llc';
+  // 自动保存的工程文件收进隐藏目录，目录树本来就会跳过 . 开头的目录
   const getEdlFilePath = useCallback((fp?: string, cod?: string) => {
     if (fp == null) return undefined;
     const dir = cod ?? dirname(fp);
     return join(dir, projectSubdir, `${basename(fp, extname(fp))}-${projectSuffix}`);
   }, []);
   // 兼容旧版本：工程文件直接放在媒体文件/工作目录旁边
-  const getLegacyEdlFilePath = useCallback((fp?: string, cod?: string) => getSuffixedOutPath({ customOutDir: cod, filePath: fp, nameSuffix: projectSuffix }), []);
+  const getLegacyEdlFilePath = useCallback((fp?: string, cod?: string) => getSuffixedOutPath({ customOutDir: cod, filePath: fp, nameSuffix: legacyProjectSuffix }), []);
   const getProjectFileSavePath = useCallback((storeProjectInWorkingDirIn: boolean) => getEdlFilePath(filePath, storeProjectInWorkingDirIn ? customOutDir : undefined), [getEdlFilePath, filePath, customOutDir]);
   const projectFileSavePath = useMemo(() => getProjectFileSavePath(storeProjectInWorkingDir), [getProjectFileSavePath, storeProjectInWorkingDir]);
 
@@ -48,7 +49,7 @@ export default ({ autoSaveProjectFile, storeProjectInWorkingDir, filePath, custo
         if (!autoSaveProjectFile
           || !debouncedSaveOperation
           || debouncedSaveOperation.filePath == null
-          // Don't create llc file if no segments yet
+          // Don't create a project file if no segments yet
           || debouncedSaveOperation.cutSegments.length === 0
           // or if initial segment (and not deselected): https://github.com/mifi/lossless-cut/issues/2745#issuecomment-3979480707
           || (debouncedSaveOperation.cutSegments[0]?.initial && debouncedSaveOperation.cutSegments[0].selected)
@@ -62,7 +63,7 @@ export default ({ autoSaveProjectFile, storeProjectInWorkingDir, filePath, custo
         }
 
         console.log('Saving project file', debouncedSaveOperation.projectFileSavePath, debouncedSaveOperation.cutSegments);
-        await saveLlcProject({ savePath: debouncedSaveOperation.projectFileSavePath, mediaFilePath: debouncedSaveOperation.filePath, cutSegments: debouncedSaveOperation.cutSegments });
+        await saveClipManagerProject({ savePath: debouncedSaveOperation.projectFileSavePath, mediaFilePath: debouncedSaveOperation.filePath, cutSegments: debouncedSaveOperation.cutSegments });
         lastSaveOperation.current = debouncedSaveOperation;
       } catch (err) {
         errorToast(i18n.t('Unable to save project file'));

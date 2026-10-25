@@ -1,9 +1,9 @@
 {
-  "name": "losslesscut-personal",
-  "productName": "LosslessCut",
-  "description": "Personal LosslessCut build (GPL-2.0-only)",
+  "name": "clipmanager-personal",
+  "productName": "ClipManager",
+  "description": "Local material library with lossless cutting (personal build)",
   "copyright": "Copyright 漏 2026 姊︾敓; based on LosslessCut 漏 2016-2026 Mikael Finstad",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "./out/main/index.js",
   "type": "module",
   "scripts": {
@@ -147,7 +147,7 @@
       "enableEmbeddedAsarIntegrityValidation": true,
       "onlyLoadAppFromAsar": true
     },
-    "appId": "com.mengsheng.losslesscut",
+    "appId": "com.mengsheng.clipmanager",
     "afterPack": "./script/afterPack.ts",
     "artifactName": "${productName}-${os}-${arch}.${ext}",
     "extraResources": [
@@ -264,10 +264,11 @@
         },
         {
           "ext": [
+            "cmproj",
             "llc"
           ],
-          "name": "LosslessCut project",
-          "description": "LosslessCut project",
+          "name": "ClipManager project",
+          "description": "ClipManager project",
           "role": "Editor"
         }
       ]

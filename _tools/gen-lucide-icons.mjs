@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 
 const SRC_DIR = 'E:/02.Areas/AI-Tools/LocalBase/node_modules/lucide-react/dist/esm/icons';
-const OUT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/src/renderer/src/custom/lucide-icons.tsx';
+const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src/custom/lucide-icons.tsx';
 
 const NAMES = [
   'folder', 'folder-open', 'folder-plus', 'search', 'combine', 'refresh-cw',

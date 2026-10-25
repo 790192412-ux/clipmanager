@@ -25,7 +25,7 @@ import logger from './logger.js';
 import menu from './menu.js';
 import * as configStore from './configStore.js';
 import { isLinux, isWindows, isMac, platform, arch, pathExists, resolveCliFileArgs, parseCliKeyboardActionArgs, parseSettingsJson } from './util.js';
-import { appName } from './common.js';
+import { appName } from '../common/brand.js';
 import attachContextMenu from './contextMenu.js';
 import HttpServer from './httpServer.js';
 import isDev from './isDev.js';
@@ -272,7 +272,7 @@ function openFilesEventually(paths: string[]) {
 // https://github.com/mifi/lossless-cut/issues/591
 function parseCliArgs(rawArgv = process.argv) {
   const ignoreFirstArgs = process.defaultApp ? 2 : 1;
-  // production: First arg is the LosslessCut executable
+  // production: First arg is the ClipManager executable
   // dev: First 2 args are electron and the index.js
   const argsWithoutAppName = rawArgv.length > ignoreFirstArgs ? rawArgv.slice(ignoreFirstArgs) : [];
 
@@ -307,7 +307,7 @@ const readyPromise = app.whenReady();
 
 async function init() {
   try {
-    logger.info('LosslessCut version', app.getVersion(), { isDev });
+    logger.info('ClipManager version', app.getVersion(), { isDev });
     await configStore.init({ customConfigDir: argv['configDir'] });
     logger.info('Initialized config store');
 
@@ -367,7 +367,7 @@ async function init() {
       if (filesToOpen.length > 0) openFiles(filesToOpen);
     });
 
-    // Mac OS open with LosslessCut
+    // Mac OS open with ClipManager
     // Emitted when the user wants to open a file with the application. The open-file event is usually emitted when the application is already open and the OS wants to reuse the application to open the file.
     app.on('open-file', (event, path) => {
       openFilesEventually([path]);

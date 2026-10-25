@@ -542,7 +542,7 @@ const EditStreamDialog = memo(({ editingStream: { streamId: editingStreamId, pat
   );
 });
 
-const unchangedDispositionValue = 'llc_disposition_unchanged';
+const unchangedDispositionValue = 'clipmanager_disposition_unchanged';
 
 // eslint-disable-next-line react/display-name
 const Stream = memo(({ filePath, stream, onToggle, toggleCopyStreamIds, copyStream, fileDuration, setEditingStream, onExtractStreamPress, paramsByFile, updateStreamParams, formatTimecode, loadSubtitleTrackToSegments }: {
@@ -600,7 +600,7 @@ const Stream = memo(({ filePath, stream, onToggle, toggleCopyStreamIds, copyStre
   const onClick = () => onToggle && onToggle(stream.index);
 
   const onDispositionChange = useCallback<ChangeEventHandler<HTMLSelectElement>>((e) => {
-    let newDisposition: ContentDispositionOptions | 'llc_disposition_remove' | undefined;
+    let newDisposition: ContentDispositionOptions | 'clipmanager_disposition_remove' | undefined;
     const dispositionParsed = contentDispositionOptionsSchema.safeParse(e.target.value);
     if (dispositionParsed.success) {
       newDisposition = dispositionParsed.data;

@@ -6,8 +6,8 @@ import { ZodError } from 'zod';
 import { parseSrtToSegments, formatSrt, parseCuesheet, parseXmeml, parseFcpXml, parseCsv, parseCutlist, parsePbf, parseEdl, formatCsvHuman, formatTsvHuman, formatCsvFrames, formatCsvSeconds, parseCsvTime, getFrameValParser, parseDvAnalyzerSummaryTxt, parseOtio } from './edlFormats';
 import { askForYouTubeInput, showOpenDialog } from './dialogs';
 import { getOutPath } from './util';
-import type { EdlExportType, EdlFileType, EdlImportType, GetFrameCount, LlcProject, SegmentBase, StateSegment } from './types';
-import { llcProjectV1Schema, llcProjectV2Schema } from './types';
+import type { EdlExportType, EdlFileType, EdlImportType, GetFrameCount, ClipManagerProject, SegmentBase, StateSegment } from './types';
+import { projectV1Schema, projectV2Schema } from './types';
 import { mapSaveableSegments } from './segments';
 import isDev from './isDev';
 import { basename, dirname } from './util/path';
@@ -82,12 +82,12 @@ export async function saveSrt(path: string, cutSegments: SegmentBase[]) {
   await writeFile(path, formatSrt(cutSegments));
 }
 
-export async function saveLlcProject({ savePath, mediaFilePath, cutSegments }: {
+export async function saveClipManagerProject({ savePath, mediaFilePath, cutSegments }: {
   savePath: string,
   mediaFilePath: string,
   cutSegments: StateSegment[],
 }) {
-  const projectData: LlcProject = {
+  const projectData: ClipManagerProject = {
     version: 2,
     mediaFileName: basename(mediaFilePath),
     cutSegments: mapSaveableSegments(cutSegments),
@@ -96,17 +96,17 @@ export async function saveLlcProject({ savePath, mediaFilePath, cutSegments }: {
   await writeFile(savePath, JSON5.stringify(projectData, null, 2));
 }
 
-export async function loadLlcProject(path: string) {
+export async function loadClipManagerProject(path: string) {
   const json = JSON5.parse(await readFile(path, 'utf8'));
 
-  async function doLoad(): Promise<LlcProject> {
+  async function doLoad(): Promise<ClipManagerProject> {
     // todo probably remove migration in future
     try {
-      return llcProjectV2Schema.parse(json);
+      return projectV2Schema.parse(json);
     } catch (err) {
       if (err instanceof ZodError) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { cutSegments, version: _ignored, ...restProject } = llcProjectV1Schema.parse(json);
+        const { cutSegments, version: _ignored, ...restProject } = projectV1Schema.parse(json);
         console.log('Converting v1 project to v2');
         return {
           ...restProject,
@@ -122,7 +122,7 @@ export async function loadLlcProject(path: string) {
   }
 
   const project = await doLoad();
-  console.log(`Loaded LLC project v${project.version}, mediaFileName: ${project.mediaFileName}, ${project.cutSegments.length} segments`);
+  console.log(`Loaded ClipManager project v${project.version}, mediaFileName: ${project.mediaFileName}, ${project.cutSegments.length} segments`);
   if (isDev) console.log(project);
   return project;
 }
@@ -150,8 +150,8 @@ export async function readEdlFile({ type, path, fps }: {
   if (type === 'pbf') return loadPbf(path);
   if (type === 'srt') return loadSrt(path);
   if (type === 'otio') return loadOtio(path);
-  if (type === 'llc') {
-    const project = await loadLlcProject(path);
+  if (type === 'cmproj' || type === 'llc') {
+    const project = await loadClipManagerProject(path);
     return project.cutSegments;
   }
   throw new Error('Invalid EDL type');
@@ -170,7 +170,7 @@ export async function askForEdlImport({ type, fps, fileDuration, defaultPath }: 
   else if (type === 'edl') filters = [{ name: i18n.t('EDL'), extensions: ['*'] }];
   else if (type === 'dv-analyzer-summary-txt') filters = [{ name: i18n.t('DV Analyzer Summary.txt'), extensions: ['txt'] }];
   else if (type === 'srt') filters = [{ name: i18n.t('Subtitles (SRT)'), extensions: ['srt'] }];
-  else if (type === 'llc') filters = [{ name: i18n.t('LosslessCut project'), extensions: ['llc'] }];
+  else if (type === 'cmproj' || type === 'llc') filters = [{ name: i18n.t('ClipManager project'), extensions: ['cmproj', 'llc'] }];
 
   const { canceled, filePaths } = await showOpenDialog({
     properties: ['openFile'],
@@ -210,9 +210,9 @@ export async function exportEdlFile({ type, cutSegments, customOutDir, filePath,
   } else if (type === 'srt') {
     ext = 'srt';
     filters = [{ name: i18n.t('Subtitles (SRT)'), extensions: [ext, 'txt'] }];
-  } else if (type === 'llc') {
-    ext = 'llc';
-    filters = [{ name: i18n.t('LosslessCut project'), extensions: [ext, 'llc'] }];
+  } else if (type === 'cmproj') {
+    ext = 'cmproj';
+    filters = [{ name: i18n.t('ClipManager project'), extensions: [ext, 'llc'] }];
   }
 
   const defaultPath = getOutPath({ filePath, customOutDir, fileName: `${basename(filePath)}.${ext}` });
@@ -225,6 +225,6 @@ export async function exportEdlFile({ type, cutSegments, customOutDir, filePath,
   else if (type === 'tsv-human') await saveTsv(savePath, cutSegments);
   else if (type === 'csv-human') await saveCsvHuman(savePath, cutSegments);
   else if (type === 'csv-frames') await saveCsvFrames({ path: savePath, cutSegments, getFrameCount });
-  else if (type === 'llc') await saveLlcProject({ savePath, mediaFilePath: filePath, cutSegments });
+  else if (type === 'cmproj') await saveClipManagerProject({ savePath, mediaFilePath: filePath, cutSegments });
   else if (type === 'srt') await saveSrt(savePath, cutSegments);
 }

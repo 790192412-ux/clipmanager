@@ -2,7 +2,7 @@ import type { AboutPanelOptionsOptions } from 'electron';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { app } from 'electron';
 
-import { appName, copyrightYear } from './common.js';
+import { appDisplayName, copyrightYear } from '../common/brand.js';
 import { isLinux } from './util.js';
 
 
@@ -14,11 +14,11 @@ export function getAboutPanelOptions() {
     'Personal build based on LosslessCut by Mikael Finstad (GPL-2.0-only)',
     '',
     `LosslessCut © 2016-${copyrightYear} Mikael Finstad`,
-    'Personal modifications © 2026 梦生',
+    'ClipManager modifications © 2026 梦生',
   ];
 
   const aboutPanelOptions: AboutPanelOptionsOptions = {
-    applicationName: appName,
+    applicationName: appDisplayName,
     copyright: aboutPanelLines.join('\n'),
     version: '', // not very useful (supported on MacOS only, and same as applicationVersion)
   };

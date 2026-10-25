@@ -4,6 +4,7 @@ import electron from 'electron';
 import { t } from 'i18next';
 
 import { logFilePath } from './logger.js';
+import { appName } from '../common/brand.js';
 import { getConfigPath } from './configStore.js';
 
 
@@ -59,15 +60,15 @@ export default ({ app, mainWindow }: {
         },
         { type: 'separator' },
         {
-          label: esc(t('Import project (LLC)...')),
+          label: esc(t('Import project (.cmproj)...')),
           click() {
-            mainWindow.webContents.send('importEdlFile', 'llc');
+            mainWindow.webContents.send('importEdlFile', 'cmproj');
           },
         },
         {
-          label: esc(t('Export project (LLC)...')),
+          label: esc(t('Export project (.cmproj)...')),
           click() {
-            mainWindow.webContents.send('exportEdlFile', 'llc');
+            mainWindow.webContents.send('exportEdlFile', 'cmproj');
           },
         },
         {
@@ -466,7 +467,7 @@ export default ({ app, mainWindow }: {
         { type: 'separator' },
         ...(process.platform !== 'darwin' ? [{
           role: 'about' as const,
-          label: esc(t('About LosslessCut')),
+          label: esc(`${t('About')} ${appName}`),
         }] : []),
       ],
     },

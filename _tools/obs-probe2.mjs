@@ -9,8 +9,8 @@ process.noAsar = true;
 const ROOT = path.join(os.tmpdir(), 'obs-probe-left');
 const profile = path.join(ROOT, 'profile');
 const vault = path.join(ROOT, 'vault');
-const OUT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-menu.json';
-const LOG = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_obs-probe2.log';
+const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-menu.json';
+const LOG = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-probe2.log';
 const log = (m) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch { /* ignore */ } };
 fs.writeFileSync(LOG, '');
 

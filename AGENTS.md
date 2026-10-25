@@ -1,12 +1,14 @@
 # AGENTS.md
 
-个人自用的 LosslessCut 定制版（GPL-2.0-only）。不要把它当成上游仓库：本项目已删除 remote，不再 fetch/rebase 上游。
+个人自用的 ClipManager（剪辑素材管理器）。基座为 LosslessCut 3.70.1（GPL-2.0-only），已断连上游；不要把它当成上游仓库。
 
 ## 先读什么
 
 开工前先读 Obsidian 索引，按 L2 路由定点读 L3，不要全量读文档：
 
 `D:\02.Areas\ObsidianVaults\梦生的软件测试库\梦生的本地文档库\1.🚀短期项目 (Projects)\开源LosslessCut定制\00.索引-分层读取.md`
+
+> 文档目录名保留为历史；ClipManager 不依赖 Obsidian，Obsidian 只是写文档/参考界面用的工具。
 
 ## 硬规则
 
@@ -37,11 +39,14 @@ node .yarn/releases/yarn-4.18.0.cjs build
 
 ## 开发与目录
 
-- 启动：双击 `LosslessCut-dev.vbs`，或 `node .yarn/releases/yarn-4.18.0.cjs dev`
+- 仓库：`E:\02.Areas\AI-Tools\ClipManager-dev`
+- 启动：双击 `ClipManager-dev.vbs`，或 `node .yarn/releases/yarn-4.18.0.cjs dev`
 - dev 端口 `127.0.0.1:3001`；日志 `_logs/dev.out.log` / `_logs/dev.err.log`；应用日志 `app.log`
 - FFmpeg 只认 `ffmpeg/win32-x64/lib/ffmpeg.exe`，不要删这个目录
 - 自用组件：`src/renderer/src/custom/`
 - CSS 分层：`tokens.css` → `obsidian-extra-tokens.css` → `lb.css` → `obsidian-ui.css` → `lb-overrides.css`
+- 品牌常量：`src/common/brand.ts`（内部名 `ClipManager`，显示名 `剪辑素材管理器`）
+- 工程格式：新 `.cmproj` / `.clipmanager`；旧 `.llc` / `.losslesscut` 只读兼容
 - 探针工具：`_tools/`（`lc-cdp.mjs` 读本项目 DOM，`obs-probe-*.mjs` 读 Obsidian）
 - 本项目 DOM：先以 `REMOTE_DEBUGGING_PORT=9222` 启动，然后
   `node _tools/lc-cdp.mjs "<表达式>"`
@@ -50,6 +55,7 @@ node .yarn/releases/yarn-4.18.0.cjs build
 
 - 不要重新添加 `origin`/`upstream`，不要 merge/rebase 上游。
 - 不要恢复自动更新、What's new、`losslesscut.mifi.no` 配置拉取、Help 外链。
+- 不要恢复 `checkAppPath` / store 遥测 / MAS 分支。
 - 不要提交 `node_modules/`、`ffmpeg/`、`dist/`、`out/`、`_logs/`、`_shots/`。
 - 不要在未经要求时 commit/push。
 

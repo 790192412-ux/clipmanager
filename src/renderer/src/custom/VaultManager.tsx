@@ -9,7 +9,9 @@ import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 
 import { appVersion } from '../util';
+import { appDisplayName } from '../../../common/brand';
 import { basename } from '../util/path';
+import iconUrl from '../icon.svg?url';
 import LbMenu from './LbMenu';
 import { MoreVerticalIcon, Trash2Icon, XIcon } from './lucide-icons';
 
@@ -159,8 +161,8 @@ export default function VaultManager({
 
             <div className="splash">
               <div className="splash-brand">
-                <div className="splash-brand-logo">L</div>
-                <div className="splash-brand-logo-text">LosslessCut</div>
+                <div className="splash-brand-logo"><img src={iconUrl} alt="" /></div>
+                <div className="splash-brand-logo-text">{appDisplayName}</div>
                 <div className="splash-brand-version">{`Version ${appVersion}`}</div>
               </div>
 

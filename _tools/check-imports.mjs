@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/src/renderer/src';
-const REPORT = 'E:/02.Areas/AI-Tools/LosslessCut-dev/_imports-report.txt';
+const ROOT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src';
+const REPORT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_imports-report.txt';
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
