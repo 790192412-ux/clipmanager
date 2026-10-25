@@ -1,0 +1,11 @@
+.wrapper {
+  display: flex;
+  margin: 0 .3em;
+  padding: .5em;
+  border-radius: var(--radius-s);
+  color: var(--text-normal);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-s);
+  backdrop-filter: blur(7px);
+}

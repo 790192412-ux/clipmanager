@@ -1,0 +1,26 @@
+.button {
+  appearance: none;
+  font: inherit;
+  line-height: 1.2;
+  font-size: var(--font-ui-small);
+  background-color: var(--interactive-normal);
+  color: var(--text-normal);
+  border-radius: var(--radius-s);
+  padding: 4px 10px;
+  border: 1px solid var(--background-modifier-border);
+  cursor: pointer;
+  outline-offset: 0;
+}
+
+.button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.button:focus-visible {
+  outline: 1px solid var(--interactive-accent);
+}
+
+.button:hover:not(:disabled) {
+  background-color: var(--interactive-hover);
+}

@@ -1,0 +1,846 @@
+/* Obsidian 1.14.4 官方 app.css 的**声明值原文**，选择器适配成本项目的 DOM（类名沿用 Obsidian 的）。
+   来源文件：_tools/obsidian-app.css（从 obsidian.asar 解出）
+   约定：值不改；只改选择器的外层（`.lb` 作用域 + 去掉 Obsidian 特有的 DOM 祖先）。
+   行号注释 = 在 obsidian-app.css 里的位置，便于回查。 */
+
+/* ============ 0. button 重置（Obsidian 全局有，LC 没有） ============
+   实测：Obsidian 的 .clickable-icon 只有 padding/圆角/背景透明，没写 border ——
+   因为它的全局样式已经把 button 的边框/背景/字体抹平了。LC 没有这层，
+   原生 button 的 2px 默认边框会直接显示出来（表现为每个图标外面一个方框）。 */
+.lb .clickable-icon,
+.lb .sidebar-toggle,
+.lb .win-btn,
+.lb .workspace-tab-header,
+.lb .workspace-drawer-vault-switcher,
+.lb .mod-cta,
+.lb .ribbon-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  background-clip: padding-box;
+}
+
+/* ============ 1. 左侧竖栏 ribbon（app.css:4533） ============ */
+.lb .workspace-ribbon {
+  /* LC 没有 Obsidian 的全局 border-box；不加这句 44 会变成 44+8+1=53 */
+  box-sizing: border-box;
+  width: var(--ribbon-width);              /* 44 */
+  flex: 0 0 var(--ribbon-width);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--ribbon-background);
+  color: var(--text-muted);
+  padding: var(--ribbon-padding);          /* 8 4 12 */
+  gap: var(--size-4-1);                    /* 4 */
+  border-right: var(--divider-width) solid var(--divider-color);
+}
+
+/* 按钮分组：竖向、居中、节距 6（app.css:4561 / 7972） */
+.lb .side-dock-actions,.lb .side-dock-settings {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  gap: var(--size-2-3);                    /* 6 */
+}
+
+.lb .side-dock-settings {
+  margin-top: auto;
+}
+
+.lb .side-dock-actions .side-dock-ribbon-action {
+  margin: 0 auto;
+}
+
+/* 图标按钮本体（app.css:8010）：padding 4 6 + 图标 16 → 28×24 */
+.lb .clickable-icon {
+  -webkit-app-region: no-drag;
+  background-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--size-2-2) var(--size-2-3);
+  cursor: pointer;
+  border-radius: var(--clickable-icon-radius);
+  color: var(--icon-color);
+  height: auto;
+}
+
+.lb .clickable-icon svg {
+  opacity: var(--icon-opacity);            /* .85 */
+  transition: opacity var(--anim-duration-fast) ease-in-out;
+}
+
+@media (hover: hover) {
+  .lb .clickable-icon:hover {
+    color: var(--icon-color-hover);
+    background-color: var(--background-modifier-hover);
+  }
+
+  .lb .clickable-icon:hover svg {
+    opacity: var(--icon-opacity-hover);    /* 1 */
+  }
+}
+
+/* ============ 1b. 侧栏工具行（app.css:9196 nav-header / 9203 nav-buttons-container） ============
+   注意：.clickable-icon 自身是 display:flex（块级），父容器不写 flex 就会变成**竖排** ——
+   第 13 轮踩过这个坑。 */
+.lb .nav-header {
+  padding: var(--size-4-2);
+  flex-shrink: 0;
+}
+
+.lb .nav-buttons-container {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--size-2-1);
+}
+
+/* ============ 2. 左下「当前库」底栏（app.css:6319） ============ */
+.lb .workspace-sidedock-vault-profile {
+  background-color: var(--background-secondary);
+  border-top: var(--tab-outline-width) solid var(--tab-outline-color);
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: var(--size-4-1);
+  justify-content: space-between;
+  padding: var(--size-4-2) var(--size-4-2);   /* 8 */
+}
+
+.lb .workspace-drawer-vault-switcher {
+  color: var(--vault-profile-color);
+  border-radius: var(--vault-profile-radius);
+  display: flex;
+  flex-grow: 1;
+  align-items: center;
+  gap: var(--size-4-2);                     /* 8 */
+  overflow: hidden;
+  padding: var(--size-4-1) var(--size-4-2); /* 4 8 */
+  cursor: pointer;
+}
+
+.lb .workspace-drawer-vault-switcher:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.lb .workspace-drawer-vault-name {
+  font-size: var(--vault-profile-font-size); /* 13 */
+  font-weight: var(--font-medium);           /* 500 */
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.lb .workspace-drawer-vault-switcher-icon {
+  --icon-size: var(--icon-s);                /* 16 */
+  display: flex;
+  align-items: center;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.lb .workspace-drawer-vault-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0;   /* 实测：两题图标相邻无间距（总宽 56 = 2×28） */
+}
+
+/* ============ 3. 侧栏顶部的视图切换（app.css:6642 / 6700 / 6758 / 6942） ============ */
+.lb .workspace-tab-header-container {
+  display: flex;
+  background-color: var(--tab-container-background);
+  height: var(--header-height);              /* 40 */
+  border-bottom: var(--tab-outline-width) solid var(--tab-outline-color);
+  flex: 0 0 auto;
+  padding-left: var(--size-4-2);
+  padding-right: var(--size-4-2);
+  position: relative;
+}
+
+.lb .workspace-tab-header-container-inner {
+  -webkit-app-region: no-drag;
+  padding: 1px 0 7px;
+  margin: 6px 0 0 0;
+  gap: 3px;
+  display: flex;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.lb .workspace-tab-header-container .workspace-tab-header {
+  -webkit-app-region: no-drag;
+  color: var(--tab-text-color);
+  display: flex;
+  position: relative;
+  padding: 0;
+  height: 25px;
+  text-align: center;
+  border-radius: var(--radius-s, 4px);
+  cursor: pointer;
+}
+
+.lb .workspace-tab-header-inner {
+  align-items: center;
+  display: flex;
+  gap: var(--size-2-1, 2px);
+  height: 25px;
+  border-radius: var(--radius-s, 4px);
+  overflow: hidden;
+  padding: 0 6px;
+  width: 100%;
+}
+
+.lb .workspace-tab-header-inner .workspace-tab-header-inner-icon {
+  color: var(--icon-color);
+  opacity: var(--icon-opacity);
+  display: flex;
+}
+
+@media (hover: hover) {
+  .lb .workspace-tab-header-container .workspace-tab-header:not(.is-active):hover .workspace-tab-header-inner {
+    background-color: var(--background-modifier-hover);
+  }
+}
+
+.lb .workspace-tab-header-container .workspace-tab-header.is-active {
+  box-shadow: 0 0 0 var(--tab-outline-width) var(--tab-outline-color);
+  color: var(--tab-text-color-active);
+  background-color: var(--tab-background-active);
+}
+
+/* ============ 4. 文件树（app.css:10353 tree-item-self / 15813 nav-files-container / 7893 collapse-icon） ============ */
+.lb .nav-files-container {
+  flex-grow: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--size-4-1) var(--size-4-3) var(--size-4-6) var(--size-4-3);
+  scroll-padding-block: var(--size-4-2);
+}
+
+.lb .tree-item-self {
+  align-items: baseline;
+  display: flex;
+  border-radius: var(--nav-item-radius);
+  color: var(--nav-item-color);
+  font-size: var(--nav-item-size);
+  line-height: var(--line-height-tight);
+  margin-bottom: var(--nav-item-margin-bottom);
+  padding: var(--nav-item-padding);
+  position: relative;
+}
+
+.lb .tree-item-self.is-clickable {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .lb .tree-item-self.is-clickable:hover {
+    color: var(--nav-item-color-hover);
+    background-color: var(--nav-item-background-hover);
+  }
+}
+
+.lb .tree-item-self.is-active {
+  color: var(--nav-item-color-active);
+  background-color: var(--nav-item-background-active);
+}
+
+.lb .tree-item-self.is-selected {
+  color: var(--nav-item-color-selected);
+  background-color: var(--nav-item-background-selected);
+}
+
+.lb .tree-item-inner {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb .tree-item-flair {
+  flex-shrink: 0;
+  color: var(--text-faint);
+  font-size: 11px;
+  padding-left: 6px;
+}
+
+/* 折叠箭头：10×10、stroke 4（Obsidian .collapse-icon svg 原文） */
+.lb .collapse-icon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+
+.lb .collapse-icon svg {
+  color: var(--nav-collapse-icon-color);
+  stroke-width: 4px;
+  width: 10px;
+  height: 10px;
+  transition: transform 100ms ease-in-out;
+}
+
+.lb .collapse-icon.is-collapsed svg {
+  transform: rotate(-90deg);
+}
+
+/* ============ 5. 弹窗与设置行（app.css:8878 modal-container / 8919 modal-bg / 8927 modal / 9064 modal-header / 5011 setting-item） ============
+   说明：Obsidian 的部分变量本项目 tokens 里没有，用第二参数做 fallback；有就用原值。 */
+.lb .modal-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  z-index: 50;
+}
+
+.lb .modal-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--background-modifier-cover, rgba(0, 0, 0, 0.4));
+}
+
+.lb .modal {
+  position: relative;
+  background-color: var(--modal-background, var(--background-primary));
+  border-radius: var(--modal-radius, var(--radius-l, 12px));
+  border: var(--modal-border-width, 1px) solid var(--modal-border-color, var(--background-modifier-border));
+  padding: var(--size-4-4, 16px);
+  min-height: 100px;
+  width: var(--dialog-width, 560px);
+  max-width: var(--dialog-max-width, 80vw);
+  max-height: var(--dialog-max-height, 85vh);
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.lb .modal-header {
+  display: flex;
+  align-items: center;
+  height: var(--modal-header-height, auto);
+  margin-bottom: 0.75em;
+}
+
+.lb .modal-title {
+  margin: 0;
+  font-size: var(--font-ui-large, 20px);
+  font-weight: var(--font-semibold, 600);
+  line-height: var(--line-height-tight, 1.3);
+  color: var(--text-normal);
+}
+
+.lb .modal-close-button {
+  margin-left: auto;
+}
+
+.lb .modal-content {
+  flex: 1 1 auto;
+  font-size: var(--font-ui-medium, 15px);
+  color: var(--text-normal);
+}
+
+.lb .modal-button-container {
+  margin-top: 1.5em;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--size-4-2, 8px);
+}
+
+/* 列表行（设置页同款） */
+.lb .setting-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  border-radius: var(--setting-items-radius, var(--radius-s, 4px));
+  background-color: var(--setting-items-background, transparent);
+  padding: var(--size-4-4, 16px);
+  margin-bottom: var(--size-4-2, 8px);
+}
+
+.lb .setting-item + .setting-item {
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.lb .setting-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lb .setting-item-name {
+  font-size: var(--font-ui-medium, 15px);
+  color: var(--text-normal);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb .setting-item-description {
+  margin-top: 2px;
+  font-size: var(--font-ui-small, 13px);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb .setting-item-control {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1, 4px);
+  flex-shrink: 0;
+}
+
+/* 强调按钮（Obsidian .mod-cta） */
+.lb .mod-cta {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-s, 4px);
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+  font-size: var(--font-ui-small, 13px);
+  cursor: pointer;
+}
+
+.lb .mod-cta:hover {
+  background-color: var(--interactive-accent-hover);
+}
+
+/* ============ 4b. 缩进导轨（app.css:10508 tree-item-children / 2375 导轨色宽） ============
+   这才是 Obsidian 树里那条竖线：子容器 margin-start 12 + padding-start 4，左边一条 1px 边框。 */
+.lb .tree-item-children {
+  padding-inline-start: var(--nav-item-children-padding-start, 4px);
+  margin-inline-start: var(--nav-item-children-margin-start, 12px);
+  border-inline-start: var(--nav-indentation-guide-width, 1px) solid var(--nav-indentation-guide-color, var(--background-modifier-border));
+}
+
+/* ============ 6. 菜单（app.css:8763 menu / 8783 menu-scroll / 8810 menu-item / 8792 menu-separator） ============
+   P1.16：这一套覆盖 lb.css 里 LocalBase 那版（行高 25 定死、padding 不同）。 */
+.lb .menu {
+  -webkit-app-region: no-drag;
+  display: flex;
+  flex-direction: column;
+  border: var(--menu-border-width, 1px) solid var(--menu-border-color, var(--background-modifier-border-hover));
+  background-color: var(--menu-background, var(--background-secondary));
+  backdrop-filter: var(--menu-backdrop-filter, none);
+  overflow: hidden;
+  padding: 0;
+  border-radius: var(--menu-radius, var(--radius-m, 8px));
+  box-shadow: var(--menu-shadow, var(--shadow-s, 0 4px 12px rgba(0, 0, 0, 0.25)));
+  max-height: 100%;
+  position: fixed;
+  z-index: var(--layer-menu, 65);
+  user-select: none;
+  min-width: 0;
+  width: auto;
+}
+
+.lb .menu-grabber {
+  display: none;
+}
+
+.lb .menu-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb .menu-scroll {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--menu-padding, var(--size-2-3, 6px));
+}
+
+.lb .menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2, 8px);
+  padding: var(--size-4-1, 4px) var(--size-4-2, 8px);
+  cursor: pointer;
+  font-size: var(--font-ui-small, 13px);
+  border-radius: var(--radius-s, 4px);
+  white-space: nowrap;
+  color: var(--text-normal);
+  height: auto;
+  line-height: 1.4;
+}
+
+.lb .menu-item:not(.is-label):not(.is-disabled):hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.lb .menu-item.is-label {
+  cursor: default;
+  font-size: var(--font-ui-medium, 15px);
+  color: var(--text-muted);
+  padding-bottom: var(--size-4-1, 4px);
+}
+
+.lb .menu-item.is-disabled {
+  cursor: default;
+  color: var(--text-faint);
+}
+
+.lb .menu-item.is-warning:not(.is-disabled) {
+  color: var(--text-error);
+}
+
+.lb .menu-item-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.lb .menu-item-title {
+  flex: 1 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb .menu-item-check {
+  display: flex;
+  color: var(--text-normal);
+  margin-left: auto;
+  padding-left: 8px;
+}
+
+.lb .menu-separator {
+  height: 0;
+  margin: var(--size-2-3, 6px) calc(var(--size-2-3, 6px) * -1);
+  border-bottom: var(--border-width, 1px) solid var(--background-modifier-border);
+}
+
+.lb .menu-separator:first-child,
+.lb .menu-separator:last-child {
+  display: none;
+}
+
+/* 库管理面板：整行可点 + hover 底色（Obsidian 的 vault 列表行为） */
+.lb .setting-item.is-clickable:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.lb .setting-item-control .clickable-icon {
+  width: 28px;
+  height: 24px;
+}
+
+/* ============ 7. 管理仓库（Obsidian starter.html 的真实 DOM 与实测值） ============
+   真值：_tools/obs-probe-vault.mjs + obs-probe-vault2.mjs → _obs-vault.json / _obs-vault2.json
+   窗口 800×650 · 左 .recent-vaults 280（padding 32 0 0 · bg secondary）
+   列表 padding 8 · 行 padding 8 24 8 12 / margin 0 0 4 / 圆角 4
+       名称 15/19.5 · 上级目录 12/16 muted（最多两行 32）· ⋯ 按钮 30×30（距右 4 / 距上 12）
+   右 .splash（column · 居中 · padding 36 0 0 → 品牌块 + 选项）
+       .splash-brand padding 20 0 · 版本 13 muted margin-top 8
+       .open-vault-options padding 12 36 · .setting-item padding 20 / gap 12
+       名称 13/16.9 · 描述 12/15.6 muted（padding-top 4）· 按钮 100×30 / 圆角 5 / 13px */
+.lb .vault-manager {
+  position: relative;
+  display: flex;
+  width: 800px;
+  height: 650px;
+  max-width: 92vw;
+  max-height: 88vh;
+  overflow: hidden;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background-color: var(--background-primary);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  color: var(--text-normal);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.lb .vault-manager .starter-screen-inner {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* —— 左：最近仓库 —— */
+.lb .vault-manager .recent-vaults {
+  flex: 0 0 280px;
+  width: 280px;
+  padding: 32px 0 0;
+  overflow: hidden auto;
+  background-color: var(--background-secondary);
+}
+
+.lb .vault-manager .recent-vaults-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  overflow: auto;
+}
+
+.lb .vault-manager .recent-vaults-list-item {
+  position: relative;
+  padding: 8px 24px 8px 12px;
+  margin: 0 0 4px;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lb .vault-manager .recent-vaults-list-item:active {
+  cursor: grabbing;
+}
+
+.lb .vault-manager .recent-vaults-list-item.is-dragging {
+  z-index: 3;
+  opacity: 0.9;
+  background-color: var(--background-modifier-hover);
+  box-shadow: var(--shadow-s, 0 4px 12px rgba(0, 0, 0, 0.25));
+  cursor: grabbing;
+}
+
+.lb .vault-manager .recent-vaults-list-item:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+.lb .vault-manager .recent-vaults-list-item-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 19.5px;
+  color: var(--text-normal);
+  min-width: 0;
+}
+
+.lb .vault-manager .recent-vaults-list-item-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb .vault-manager .recent-vaults-list-item-current {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-accent);
+}
+
+.lb .vault-manager .recent-vaults-list-item-path {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+
+.lb .vault-manager .recent-vaults-list-item-option-button {
+  position: absolute;
+  top: 12px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+
+.lb .vault-manager .recent-vaults-list-item-option-button:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lb .vault-manager .recent-vaults-list-empty {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+/* —— 右：品牌 + 选项（Obsidian .splash） —— */
+.lb .vault-manager .splash {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 0 0;
+  text-align: center;
+  background-color: var(--background-primary);
+}
+
+.lb .vault-manager .splash-brand {
+  flex: 0 0 content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+}
+
+/* Obsidian 这里是 128×94.5 的 logo 图；我们没有可用的 PNG，改用 LocalBase 同款字标块 */
+.lb .vault-manager .splash-brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.lb .vault-manager .splash-brand-logo-text {
+  margin-top: 20px;
+  font-size: 15px;
+  line-height: 25px;
+  color: var(--text-normal);
+}
+
+.lb .vault-manager .splash-brand-version {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 16.9px;
+  color: var(--text-muted);
+}
+
+.lb .vault-manager .open-vault-options-container {
+  flex: 1 0 0;
+  width: 100%;
+  max-width: 540px;
+  overflow: auto;
+}
+
+.lb .vault-manager .open-vault-options {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 36px;
+  text-align: start;
+}
+
+.lb .vault-manager .setting-group {
+  max-width: 700px;
+}
+
+/* 设置行：starter 里是 20 内边距 / gap 12 / 名称 13 / 描述 12 / 按钮 100×30 */
+.lb .vault-manager .setting-item {
+  padding: 20px;
+  margin-bottom: 0;
+  gap: 12px;
+}
+
+.lb .vault-manager .setting-item + .setting-item {
+  border-top: 0;
+}
+
+.lb .vault-manager .setting-item-name {
+  font-size: 13px;
+  line-height: 16.9px;
+}
+
+.lb .vault-manager .setting-item-description {
+  margin-top: 0;
+  padding-top: 4px;
+  font-size: 12px;
+  line-height: 15.6px;
+  white-space: normal;
+  overflow: visible;
+}
+
+.lb .vault-manager .setting-item-control button {
+  width: 100px;
+  height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 5px;
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lb .vault-manager .setting-item-control button:hover {
+  background-color: var(--background-modifier-active-hover, var(--background-modifier-hover));
+}
+
+.lb .vault-manager .setting-item-control button.mod-cta {
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+}
+
+.lb .vault-manager .setting-item-control button.mod-cta:hover {
+  background-color: var(--interactive-accent-hover, var(--interactive-accent));
+}
+
+/* 完成：紧贴两个设置按钮下方，右缘与 100px 按钮对齐（顺序已即时落盘，这里只关闭） */
+.lb .vault-manager .vault-manager-foot {
+  display: flex;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 20px 0;
+}
+
+.lb .vault-manager .vault-manager-done {
+  width: 100px;
+  height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 5px;
+  background-color: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lb .vault-manager .vault-manager-done:hover {
+  background-color: var(--interactive-accent-hover, var(--interactive-accent));
+}
+
+/* 关闭：Obsidian 这里是窗口的原生按钮，我们是弹层，补一个右上角 ✕ */
+.lb .vault-manager .vault-manager-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  color: var(--text-faint);
+}
+
+.lb .mod-secondary {
+  padding: 6px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s, 4px);
+  background-color: transparent;
+  color: var(--text-normal);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lb .mod-secondary:hover {
+  background-color: var(--background-modifier-hover);
+}

@@ -1,0 +1,25 @@
+.close-button {
+  all: unset;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-medium);
+  color: var(--text-muted);
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+}
+
+.close-button:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.close-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}

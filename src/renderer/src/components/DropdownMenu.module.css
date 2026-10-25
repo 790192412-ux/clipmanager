@@ -1,0 +1,97 @@
+.DropdownMenuContent {
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  min-width: 10em;
+  border: 1px solid var(--background-modifier-border-hover);
+  background-color: var(--background-secondary);
+  border-radius: var(--radius-m);
+  padding: var(--size-2-1, 2px);
+  box-shadow: var(--shadow-s);
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+.DropdownMenuContent[data-side="top"] {
+  animation-name: slideDownAndFade;
+}
+.DropdownMenuContent[data-side="right"] {
+  animation-name: slideLeftAndFade;
+}
+.DropdownMenuContent[data-side="bottom"] {
+  animation-name: slideUpAndFade;
+}
+.DropdownMenuContent[data-side="left"] {
+  animation-name: slideRightAndFade;
+}
+
+.DropdownMenuItem {
+  line-height: 1.2;
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  position: relative;
+  user-select: none;
+  outline: none;
+}
+.DropdownMenuItem[data-disabled] {
+  opacity: .5;
+}
+.DropdownMenuItem[data-highlighted] {
+  background-color: var(--background-modifier-hover);
+  cursor: pointer;
+}
+
+.DropdownMenuSeparator {
+  height: 1px;
+  background-color: var(--divider-color);
+  margin: 2px 6px;
+}
+
+.DropdownMenuArrow {
+  fill: var(--divider-color);
+}
+
+@keyframes slideUpAndFade {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideRightAndFade {
+  from {
+    opacity: 0;
+    transform: translateX(-.2em);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideDownAndFade {
+  from {
+    opacity: 0;
+    transform: translateY(.2em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideLeftAndFade {
+  from {
+    opacity: 0;
+    transform: translateX(.2em);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}

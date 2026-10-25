@@ -1,0 +1,11 @@
+.button {
+  all: unset;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  color: var(--text-normal);
+  border-radius: var(--radius-s);
+}
+
+.button:focus-visible {
+  outline: 1px solid var(--interactive-accent);
+}

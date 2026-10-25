@@ -1,0 +1,1760 @@
+/* 补充件：Obsidian 原文覆盖不到的部分（过滤框 / 树缩进 / 禁态 / 设置弹层）
+   自 P1.13⑫ 起，侧栏头部与功能键均直接用 obsidian-ui.css 的官方类名，
+   这里不再写 .side-toolbar / .tool-btn / .view-switch-btn 的覆盖。*/
+
+/* 搜索：点搜索图标后在导航头下方展开一行过滤框（Obsidian 的 .search-input-container 简化版，
+   官方在 .nav-header 里给的是 margin: 4px auto; padding: 0） */
+.lb .side-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  margin: 4px 0 0;
+  padding: 0 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 4px;
+  color: var(--text-faint);
+}
+
+.lb .side-filter-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-normal);
+  font-size: 12px;
+}
+
+/* 文件树：行本体/状态已全部走 obsidian-ui.css 第 4 节（.tree-item-self 等），此处无额外覆盖 */
+
+/* 图标按钮的禁用/占位态（Obsidian 用 .is-disabled / opacity，这里补两条小规则） */
+.lb .clickable-icon.is-placeholder {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.lb .clickable-icon:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.lb .clickable-icon:disabled:hover {
+  background-color: transparent;
+  color: var(--icon-color);
+}
+
+.lb .clickable-icon.is-danger {
+  color: var(--text-error);
+}
+
+.lb .clickable-icon.is-on {
+  color: var(--text-accent);
+}
+
+/* 第 45 轮：标签编辑等原生多行输入框（替代 Radix TextArea） */
+.lb .lb-textarea {
+  box-sizing: border-box;
+  min-height: 2.4em;
+  padding: 4px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-form-field);
+  color: var(--text-normal);
+  font: inherit;
+  font-size: var(--font-ui-small);
+  resize: vertical;
+}
+
+.lb .lb-textarea:focus-visible {
+  outline: 1px solid var(--interactive-accent);
+}
+
+/* 第 45 轮：自用 Tabs / Callout（替代 Radix Themes） */
+.lb .lb-tabs-header {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--divider-color);
+}
+
+.lb .lb-tab {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-s) var(--radius-s) 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+}
+
+.lb .lb-tab:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lb .lb-tab.is-active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lb .lb-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--divider-color);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  line-height: 1.5;
+}
+
+.lb .lb-callout:last-child {
+  border-bottom: 0;
+}
+
+.lb .lb-callout svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.lb .lb-callout-amber {
+  color: var(--text-warning);
+}
+
+.lb .lb-callout-blue {
+  color: var(--text-normal);
+}
+
+
+/* 拖宽中：整窗 col-resize + 禁选（LocalBase 同） */body.is-resizing,
+body.is-resizing * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
+/* 拖宽手柄：只压在面板之上、弹窗之下（否则 3px 分隔线会穿过设置弹窗） */
+.lb .rs-handle {
+  z-index: 1;
+}
+
+/* ===== 目录树文件管理（第 34 轮）===== */
+/* 行内重命名：Obsidian .tree-item-self.is-being-renamed 实测 2px accent 外描边 */
+.lb .tree-item-self.is-being-renamed {
+  background: var(--background-primary);
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}
+
+.lb .lb-tree-rename-wrap {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+}
+
+.lb .lb-tree-rename-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13px;
+  line-height: 16.9px;
+  cursor: text;
+}
+
+.lb .lb-tree-rename-suffix {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 16.9px;
+  cursor: default;
+}
+
+/* 文件夹：点击后成为 F2 的重命名目标 */
+.lb .tree-item-self.is-focused:not(.is-being-renamed) {
+  background-color: var(--background-modifier-hover);
+}
+
+/* 拖到文件夹上的落点提示 */
+.lb .tree-item-self.is-drop-target {
+  background: var(--background-modifier-hover);
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+
+.lb .nav-files-container.is-drop-target {
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+
+.lb .lb-drag-folder {
+  width: 180px;
+  padding: 4px 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 13px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.lb .lb-tree-notice {
+  position: absolute;
+  right: 12px;
+  bottom: 54px;
+  left: 12px;
+  z-index: 20;
+  padding: 8px 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+  color: var(--text-normal);
+  font-size: 12px;
+  line-height: 15.6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+/* ===== 中间空态：Obsidian 药丸按钮（实测参考空标签页按钮 166×40 / 圆角 20）===== */
+.no-file-open-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--background-modifier-border-hover, #dadada);
+  border-radius: 20px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 15px;
+  line-height: 19.5px;
+  cursor: pointer;
+}
+
+.no-file-open-btn:hover {
+  background: var(--background-modifier-hover);
+}
+
+.no-file-open-btn svg {
+  color: var(--text-muted);
+}
+
+/* ===== 打开文件面板（Obsidian Quick switcher 实测 2026-10-24）=====
+   700×输入 49（padding 24 48 24 24）· 圆角 12 · 边框 #dadada · 顶部 120
+   results padding 12 · 行 31.5（padding 6 12 / margin 0 0 1px / 15px）
+   底栏 padding 8 / gap 12 / 12px muted */
+.lb-file-picker-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lb-z-pop, 1320);
+}
+
+.lb-file-picker-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.lb-file-picker {
+  box-sizing: border-box;
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: 700px;
+  max-width: 90vw;
+  max-height: 70vh;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 1px solid var(--background-modifier-border-hover, #dadada);
+  border-radius: 12px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow:
+    0 1.8px 7.3px rgba(0, 0, 0, 0.07),
+    0 6.3px 24.7px rgba(0, 0, 0, 0.114),
+    0 15px 30px rgba(0, 0, 0, 0.1);
+}
+
+.lb-file-picker-input-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.lb-file-picker .prompt-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 49px;
+  padding: 24px 48px 24px 24px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-normal);
+  font-size: 15px;
+  line-height: normal;
+}
+
+.lb-file-picker .prompt-input::placeholder {
+  color: var(--text-muted);
+}
+
+.lb-file-picker-clear {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.lb-file-picker-clear:hover {
+  background: var(--background-modifier-hover);
+}
+
+.lb-file-picker-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.lb-file-picker .suggestion-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 1px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 15px;
+  line-height: 19.5px;
+  text-align: start;
+  cursor: default;
+}
+
+.lb-file-picker .suggestion-item:hover,
+.lb-file-picker .suggestion-item.is-selected {
+  background: var(--background-modifier-hover);
+}
+
+.lb-file-picker .suggestion-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-file-picker .suggestion-item.is-current .suggestion-title {
+  color: var(--text-accent);
+}
+
+.lb-file-picker .suggestion-highlight {
+  font-weight: 600;
+}
+
+.lb-file-picker .suggestion-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 15.6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-file-picker-empty {
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.lb-file-picker-instructions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 15.6px;
+}
+
+.lb-file-picker-instructions kbd {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+/* ===== 设置弹窗：按 Obsidian 1.14.4 设置页实测值 =====
+   实测（CDP，2026-10-23）：modal 900×670 · 左导 225 / 右缘 1px #e4e4e4 · 内容 padding 48 32 64
+   .setting-group max-width 700 · .setting-items bg #fafafa / radius 12
+   .setting-item padding 20 · gap 12 · 分隔线 ::before（top -1 / 左右 20 / 1px #e4e4e4）
+   标题行（.setting-item-heading）padding 0 16 · margin 24 0 16 · 15px/600
+   名称 13/16.9 · 描述 12/15.6 / padding-top 4 · 控件 gap 8
+   注意：radix Dialog 是 portal 到 body 的，拿不到 .lb 祖先——所以这里用全局类 .lb-settings，
+   颜色变量走 :root 上的 tokens，不依赖作用域。 */
+.lb-overlay {
+  z-index: 1199;
+}
+
+/* 第 38 轮：从设置/合并/导出弹窗里再打开的工作目录弹窗，必须压在父弹窗之上，
+   否则会被父弹窗的黑色遮罩盖住（看起来像黑屏卡死）。 */
+.lb .lb-nested-dialog-overlay {
+  z-index: 1301;
+}
+
+.lb .lb-nested-dialog {
+  z-index: 1302;
+}
+
+.lb-settings {
+  z-index: var(--lb-z-modal, 1200);
+  width: 900px !important;
+  height: min(85vh, 1000px) !important;
+  max-width: 90vw !important;
+  max-height: 85vh !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background-primary) !important;
+  color: var(--text-normal) !important;
+  border: 1px solid var(--background-modifier-border) !important;
+  border-radius: 12px !important;
+  font-size: 15px;
+  line-height: 19.5px;
+}
+
+.lb-settings-header {
+  flex: 0 0 auto;
+  padding: 24px 32px 0;
+}
+
+.lb-settings h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 19.5px !important;
+}
+
+.lb-settings .lb-settings-desc {
+  margin: 4px 0 0 !important;
+  font-size: 12px !important;
+  line-height: 15.6px !important;
+  color: var(--text-muted) !important;
+}
+
+.lb-settings-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 左侧页签栏（实测：900 的 25% = 225，min 200 / max 250；右缘 1px） */
+.lb-settings .vertical-tab-header {
+  display: flex;
+  flex: 0 0 25%;
+  flex-direction: column;
+  min-width: 200px;
+  max-width: 250px;
+  overflow: hidden;
+  border-right: 1px solid var(--divider-color);
+  background: var(--background-primary);
+}
+
+.lb-settings .setting-search-container {
+  flex-shrink: 0;
+  padding: 12px 12px 0;
+}
+
+.lb-settings-search {
+  position: relative;
+  height: 30px;
+}
+
+.lb-settings-search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 30px;
+  padding: 4px 30px;
+  border: 1px solid var(--background-modifier-border-focus, #bdbdbd);
+  border-radius: 5px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 13px;
+  line-height: normal;
+  outline: none;
+}
+
+.lb-settings-search input::placeholder {
+  color: var(--text-faint);
+}
+
+.lb-settings-search input:focus {
+  border-color: var(--background-modifier-border-focus, #bdbdbd);
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus, #bdbdbd);
+}
+
+.lb-settings-search-icon {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.lb-settings-search-clear {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.lb-settings-search-clear:hover {
+  background: var(--background-modifier-hover);
+}
+
+/* 用自绘的清除按钮，去掉 WebKit 自带那个 */
+.lb-settings-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.lb-settings .vertical-tab-header-group-container {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+
+.lb-settings .vertical-tab-header-group {
+  padding: 12px 0;
+}
+
+.lb-settings .vertical-tab-header-group-title {
+  padding: 8px;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15.6px;
+  user-select: none;
+}
+
+.lb-settings .vertical-tab-header-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lb-settings .vertical-tab-nav-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13px;
+  line-height: 16.9px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lb-settings .vertical-tab-nav-item:hover,
+.lb-settings .vertical-tab-nav-item.is-active {
+  background: var(--background-modifier-hover);
+}
+
+.lb-settings .vertical-tab-nav-item-icon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+  color: var(--text-muted);
+}
+
+.lb-settings .vertical-tab-nav-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 搜索结果列表（左导换成结果时） */
+.lb-settings .setting-search-results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.lb-settings .setting-search-result-group {
+  flex-shrink: 0;
+}
+
+.lb-settings .setting-search-result-item {
+  align-items: flex-start;
+  padding-left: 32px;
+}
+
+.lb-settings .setting-search-result-tab-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lb-settings .setting-search-result-tab-label,
+.lb-settings .setting-search-result-tab-sublabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-settings .setting-search-result-tab-sublabel {
+  color: var(--text-muted);
+  font-size: 75%;
+  line-height: 15.6px;
+}
+
+.lb-settings .setting-search-empty {
+  padding: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 搜索命中行短暂高亮 */
+.lb-settings .setting-item.is-search-hit {
+  background: color-mix(in oklch, var(--interactive-accent) 14%, transparent);
+}
+
+.lb-settings .setting-section[hidden] {
+  display: none;
+}
+
+.lb-settings-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  padding: 48px 32px 64px;
+}
+
+.lb-settings .setting-group {
+  max-width: 700px;
+  margin-inline: auto;
+}
+
+.lb-settings .setting-items {
+  overflow: hidden;
+  background: var(--setting-items-background, #fafafa);
+  border-radius: 12px;
+}
+
+.lb-settings .setting-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 12px;
+  background: transparent;
+}
+
+/* 行间分隔线：只在两条普通设置行之间，左右各缩进 20 */
+.lb-settings .setting-item:not(.setting-item-heading) + .setting-item:not(.setting-item-heading)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 20px;
+  right: 20px;
+  border-top: 1px solid var(--setting-items-divider, #e4e4e4);
+}
+
+.lb-settings .setting-item-heading {
+  align-items: center;
+  margin: 24px 0 16px;
+  padding: 0 16px;
+  border-radius: 12px;
+}
+
+.lb-settings .setting-item-heading:first-child {
+  margin-top: 0;
+}
+
+.lb-settings .setting-item-heading .setting-item-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 19.5px;
+}
+
+.lb-settings .setting-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 16px;
+}
+
+.lb-settings .setting-item-name {
+  overflow: visible;
+  color: var(--text-normal);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16.9px;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.lb-settings .setting-item-description {
+  margin: 0;
+  padding-top: 4px;
+  overflow: visible;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 15.6px;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.lb-settings .setting-item-control {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* 控件真值：按钮 / 下拉 30 高 · 13px · 圆角 5 · 内描边 + 1px 投影 */
+.lb-settings .setting-item-control button:not([role='switch']) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font: inherit;
+  font-size: 13px;
+  line-height: normal;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.067);
+  cursor: pointer;
+}
+
+.lb-settings .setting-item-control button:not([role='switch']):hover {
+  background: var(--background-modifier-hover, #f2f2f2);
+  filter: none;
+}
+
+.lb-settings .setting-item-control select {
+  height: 30px;
+  max-width: 400px;
+  padding: 0 31px 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background-color: var(--background-primary);
+  background-position: right 8px center;
+  background-size: 16px;
+  color: var(--text-normal);
+  font-size: 13px;
+  line-height: 16.9px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.067);
+}
+
+/* 开关：40×22 / 圆角 18，滑块 18；选中用主色（实测 #9873f7 = --interactive-accent） */
+.lb-settings [role='switch'] {
+  width: 40px;
+  height: 22px;
+  background-color: var(--background-modifier-border);
+  border-radius: 18px;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.07);
+}
+
+.lb-settings [role='switch'][data-state='checked'] {
+  background-color: var(--interactive-accent);
+}
+
+.lb-settings [role='switch'] > span {
+  width: 18px;
+  height: 18px;
+  background-color: var(--text-on-accent);
+  border-radius: 50%;
+  box-shadow: var(--shadow-s);
+  transform: translateX(2px);
+}
+
+.lb-settings [role='switch'][data-state='checked'] > span {
+  transform: translateX(20px);
+}
+
+.lb-settings input[type='range'] {
+  accent-color: var(--interactive-accent);
+}
+
+.lb-settings a {
+  color: var(--text-accent);
+}
+
+/* 标签页/叉号必须从窗口拖拽区里排除，否则 Electron 会把点击当成拖窗口 */
+.lb .titlebar .tab,
+.lb .titlebar .tab-close {
+  -webkit-app-region: no-drag;
+}
+
+/* 页签头与下面内容连成一体：去掉标题栏/视图切换容器/页签条底部可能出现的分隔线 */
+.lb .titlebar,
+.lb .titlebar .tab-bar,
+.lb .titlebar .workspace-tab-header-container {
+  border-bottom: 0 !important;
+}
+
+.lb .titlebar .tab.is-active {
+  border-bottom: 0;
+  box-shadow: inset 0 1px 0 var(--divider-color), inset 1px 0 0 var(--divider-color),
+    inset -1px 0 0 var(--divider-color);
+}
+
+/* 目录树截断提示（仓库超过安全阀时） */
+.lb .tree-truncated {
+  padding: 8px 12px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-faint);
+}
+
+/* ===== 第 37 轮：主面板二级工具条（对齐 Obsidian 的路径/模式/⋯ 一行） ===== */
+.lb .main-panel-header {
+  flex-shrink: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--divider-color);
+}
+
+.lb .main-panel-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.lb .main-panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lb .main-panel-tool.with-value {
+  width: auto;
+  padding: 0 4px;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* 第 41 轮：轨道/筛选/音量/播放流从视频区搬到顶栏 */
+.lb .lc-header-media {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.lb .lc-header-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.lb .lc-header-media .clickable-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 4px;
+  color: var(--text-muted);
+}
+
+.lb .lc-header-media .clickable-icon:hover:not(:disabled) {
+  color: var(--text-normal);
+}
+
+.lb .lc-header-media .clickable-icon.is-on {
+  color: var(--interactive-accent);
+}
+
+.lb .lc-header-media .lc-header-streams-count span {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+
+.lb .lc-header-control > svg {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 6px;
+  border-radius: 4px;
+  box-sizing: content-box;
+  opacity: 1;
+}
+
+.lb .lc-header-control > svg:hover {
+  background-color: var(--background-modifier-hover);
+}
+
+/* 音量滑块：从图标下缘弹出，不撑高顶栏 */
+.lb .lc-header-control > input[type='range'] {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  width: 120px;
+  height: 26px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--divider-color);
+  border-radius: 6px;
+  background: var(--background-primary);
+  box-shadow: var(--shadow-s, 0 4px 12px rgba(0, 0, 0, 0.18));
+}
+
+/* 播放流选择面板：同样挂在图标下方 */
+.lb .lc-header-control > div {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+}
+
+/* ===== P3 右栏：面板头部（窗口按钮下方）+ 内容 ===== */
+.lb .right-panel-shell {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--background-secondary);
+  border-left: 1px solid var(--divider-color);
+}
+
+.lb .right-panel-subhead {
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--divider-color);
+}
+
+.lb .right-panel-subhead .clickable-icon.is-danger:hover:not(:disabled) {
+  color: var(--text-error);
+}
+
+.lb .right-panel-subhead .clickable-icon.is-on {
+  color: var(--text-accent);
+}
+
+.lb .right-panel-body {
+
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.lb .right-panel-aux {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.lb .right-panel-aux-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--background-modifier-hover);
+  color: var(--text-muted);
+}
+
+.lb .right-panel-aux-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-normal);
+}
+
+/* 第 44 轮：空态只留顶部一行小字（Obsidian 式），不再居中放大图标/按钮 */
+.lb .right-panel-empty-note {
+  width: 100%;
+  flex-shrink: 0;
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+/* 第 44 轮：导出页 = 片段列表 + 底部快速导出/详细设置 */
+.lb .right-panel-export {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lb .right-panel-export .segment-list {
+  flex: 1;
+  min-height: 0;
+}
+
+.lb .right-panel-export-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid var(--divider-color);
+  background: var(--background-secondary);
+}
+
+.lb .right-panel-export-action {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
+
+/* ===== P4 片段工具条：从底栏移到右栏后，用 Obsidian 中性图标按钮 ===== */
+.lb .segment-footer {
+  flex-shrink: 0;
+  padding: 4px 8px 6px;
+  border-top: 1px solid var(--divider-color);
+  background: var(--background-secondary);
+}
+
+/* 第 42 轮：右侧片段行内改名 */
+.lb .lb-segment-kind {
+  flex-shrink: 0;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--background-modifier-hover);
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.lb .lb-segment-name {
+  display: inline-block;
+  max-width: 100%;
+  margin-right: 4px;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--text-accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.lb .lb-segment-name:hover {
+  text-decoration: underline;
+}
+
+.lb .lb-segment-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.lb .segment-list-entry .lb-tree-rename-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lb .segment-list-entry .lb-tree-rename-input {
+  min-width: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: var(--background-primary);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.lb .lb-segment-rename-hint {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.lb .segment-footer-actions {
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.lb .segment-footer-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 0;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ===== P4 底栏图标统一：全部 16px，播放键 18px ===== */
+.lb .bottom-bar {
+  container-type: inline-size;
+}
+
+.lb .bottom-bar-main {
+  scrollbar-width: none;
+}
+
+.lb .bottom-bar-main::-webkit-scrollbar {
+  display: none;
+}
+
+.lb .bottom-bar-play {
+  flex-shrink: 0;
+}
+
+.lb .bottom-bar svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.lb .bottom-bar .bottom-bar-play svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+/* ===== 第 38 轮：后台任务进度（不遮全屏） ===== */
+
+.lb .lc-task-progress {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.lb .lc-task-progress-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--background-modifier-border);
+  overflow: hidden;
+}
+
+.lb .lc-task-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--interactive-accent);
+  transition: width 160ms ease;
+}
+
+.lb .lc-task-progress-fill.is-indeterminate {
+  width: 30%;
+  animation: lc-task-progress-indeterminate 1.1s ease-in-out infinite;
+}
+
+@keyframes lc-task-progress-indeterminate {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(360%); }
+}
+
+.lb .lc-task-progress-card {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: min(260px, calc(100% - 16px));
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--background-primary) 92%, transparent);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.lb .lc-task-progress-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-normal);
+}
+
+.lb .lc-task-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.lb .lc-task-progress-cancel {
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lb .lc-task-progress-cancel:hover {
+  color: var(--text-normal);
+}
+
+/* ===== 第 38 轮：无损封装（Remux）弹窗 ===== */
+.lb .lb-remux-dialog {
+  width: min(760px, 92vw);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lb .lb-remux-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 10px;
+}
+
+.lb .lb-remux-form .lb-remux-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.lb .lb-remux-form select,
+.lb .lb-remux-form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.lb .lb-remux-dir-btn {
+  height: 30px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 8px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 5px;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lb .lb-remux-file-list {
+  min-height: 80px;
+  max-height: 42vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--divider-color);
+  border-radius: 8px;
+  background: var(--background-primary);
+}
+
+.lb .lb-remux-file {
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.lb .lb-remux-file + .lb-remux-file {
+  border-top: 1px solid var(--divider-color);
+}
+
+.lb .lb-remux-file.has-error {
+  background: color-mix(in oklch, var(--text-error) 8%, transparent);
+}
+
+.lb .lb-remux-file-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb .lb-remux-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-normal);
+}
+
+.lb .lb-remux-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.lb .lb-remux-badge.is-ok {
+  background: color-mix(in oklch, var(--interactive-accent) 16%, transparent);
+  color: var(--text-accent);
+}
+
+.lb .lb-remux-badge.is-warning {
+  background: color-mix(in oklch, var(--color-yellow, #d4a72c) 20%, transparent);
+  color: var(--text-warning, var(--text-normal));
+}
+
+.lb .lb-remux-badge.is-error {
+  background: color-mix(in oklch, var(--text-error) 16%, transparent);
+  color: var(--text-error);
+}
+
+.lb .lb-remux-problem {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.lb .lb-remux-problem.is-ok {
+  color: var(--text-faint);
+}
+
+.lb .lb-remux-note {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.lb .lb-remux-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lb .lb-remux-footer .lb-remux-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ===== 第 42 轮：导出详细面板（居中 Obsidian 弹窗） ===== */
+.lb .lb-export-dialog {
+  width: min(900px, 94vw);
+  max-width: 94vw;
+  height: min(85vh, 1000px);
+  max-height: 85vh;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.lb .lb-export-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0;
+  padding: 24px 32px 0;
+}
+
+.lb .lb-export-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lb .lb-export-dialog .modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 19.5px;
+}
+
+.lb .lb-export-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.lb .lb-export-summary-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.lb .lb-export-summary-warn {
+  font-size: 12px;
+  color: var(--text-warning, var(--text-error));
+}
+
+.lb .lb-export-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 32px 32px;
+}
+
+/* 第 47 轮：导出页的说明/提示统一成无边框行，不再用灰底小框 */
+.lb .lb-export-page-lead {
+  padding: 4px 0 8px;
+}
+
+.lb .lb-page-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--divider-color);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.lb .lb-page-notice:last-child {
+  border-bottom: 0;
+}
+
+.lb .lb-page-notice.is-warning {
+  color: var(--text-warning);
+}
+
+.lb .lb-page-notice > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.lb .lb-export-editor-block {
+  padding: 16px 0;
+  border-top: 1px solid var(--divider-color);
+}
+
+.lb .lb-export-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+}
+
+.lb .lb-export-dialog .setting-group {
+  margin-top: 8px;
+}
+
+.lb .lb-export-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--divider-color);
+}
+
+.lb .lb-export-footer-spacer {
+  flex: 1 1 auto;
+}
+
+.lb .lb-export-remux-btn,
+.lb .lb-export-cancel {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-normal);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lb .lb-export-dialog select {
+  font-size: 12px;
+}
+
+.lb .lb-export-remux-btn:hover,
+.lb .lb-export-cancel:hover {
+  background: var(--background-modifier-hover);
+}
+
+.lb .lb-export-remux-btn {
+  border-color: color-mix(in oklch, var(--interactive-accent) 40%, var(--background-modifier-border));
+  color: var(--text-accent);
+}
+
+/* ===== 第 40 轮：图片查看器 ===== */
+.lb .lc-image-viewer {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--background-primary);
+  background-image:
+    linear-gradient(45deg, var(--background-modifier-hover) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--background-modifier-hover) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--background-modifier-hover) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--background-modifier-hover) 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+.lb .lc-image-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.lb .lc-image-controls {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--background-primary) 88%, transparent);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(6px);
+}
+
+.lb .lc-image-viewer .lc-image-zoom-label {
+  width: 30px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.lb .lc-image-meta {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  display: flex;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: color-mix(in oklch, var(--background-primary) 82%, transparent);
+  color: var(--text-muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.lb .lc-image-error {
+  max-width: 80%;
+  text-align: center;
+  color: var(--text-error);
+  font-size: 13px;
+}
+
+.lb .lc-image-error-path {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.lb .lc-image-header-meta {
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+.lb .lc-image-info {
+  justify-content: flex-start;
+  padding-top: 28px;
+}
+
+.lb .lc-image-info-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.lb .lc-image-info-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-normal);
+}
+
+.lb .lc-image-info-list > div > span:first-child {
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.lb .lc-image-info-list > div > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.lb .lc-image-info-list > div.is-path {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lb .lc-image-info-list > div.is-path > span:last-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/* ===== 第 41 轮：全屏播放器式进度条（可点击/拖动 seek） ===== */
+.lb .lc-fs-scrubber {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  height: 24px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.lb .lc-fs-scrubber-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: height 120ms ease;
+}
+
+.lb .lc-fs-scrubber:hover .lc-fs-scrubber-track,
+.lb .lc-fs-scrubber.is-dragging .lc-fs-scrubber-track {
+  height: 5px;
+}
+
+.lb .lc-fs-scrubber-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--interactive-accent);
+}
+
+.lb .lc-fs-scrubber-knob {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--interactive-accent);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 120ms ease;
+}
+
+.lb .lc-fs-scrubber:hover .lc-fs-scrubber-knob,
+.lb .lc-fs-scrubber.is-dragging .lc-fs-scrubber-knob {
+  opacity: 1;
+}
+
+.lb .lc-fs-scrubber-tooltip {
+  position: absolute;
+  bottom: 14px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}

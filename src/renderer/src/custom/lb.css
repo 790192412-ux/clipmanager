@@ -1,0 +1,310 @@
+/* 由 build-lb-css.mjs 自动生成 —— 来源：LocalBase/src/renderer/src/styles.css（原样抽取，仅加 .lb 作用域）
+   用途：让 LosslessCut 的顶栏 / 标签 / 侧栏 / 菜单与 LocalBase（Obsidian 1.14.4 实测）完全一致。
+   重生成：node _tools/build-lb-css.mjs
+   注意：不要手改本文件；改规则请改源，或在 custom/lb-overrides.css 里覆盖。 */
+
+.lb .titlebar {
+  height: var(--titlebar-height);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--titlebar-background);
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+
+.lb .win-btn {
+  -webkit-app-region: no-drag;
+  width: 32px;
+  height: var(--clickable-icon-height);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--fg2);
+  font-size: var(--font-ui-small);
+  cursor: pointer;
+  border-radius: var(--clickable-icon-radius);
+}
+
+.lb .win-btn:hover {
+  background: var(--background-modifier-hover);
+  color: var(--fg);
+}
+
+.lb .win-btn.close:hover {
+  background: #d96a6a;
+  color: #fff;
+}
+
+.lb .sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  /* 实测 Obsidian 侧栏底色 = --background-secondary（浅 #f6f6f6 / 深 #282828） */
+  background: var(--background-secondary);
+  border-right: 1px solid var(--divider-color);
+}
+
+.lb .side-empty {
+  padding: 20px 14px;
+  color: var(--fg2);
+  font-size: 13px;
+}
+
+.lb .tab-bar {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: var(--tab-header-height);
+  padding: var(--tab-header-padding);
+  background: var(--tab-container-background);
+}
+
+.lb .tab-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--tab-gap);
+  min-width: 0;
+  /* 第 104 轮：选中页签的外圆角画在页签框外 20px，overflow:hidden 会把它切掉。
+     用 clip + clip-margin：照旧隐藏溢出的页签，但允许 22px 的绘制外溢 */
+  overflow: clip;
+  overflow-clip-margin: 22px;
+}
+
+.lb .tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--size-2-1);
+  height: var(--tab-height);
+  padding: var(--tab-inner-padding);
+  max-width: var(--tab-max-width);
+  min-width: 0;
+  border-radius: var(--tab-radius);
+  /* 第 103 轮：用「窗口聚焦」那一档（#b3b3b3）。--tab-text-color #666 是窗口失焦的值，
+     我们窗口一直是聚焦的，用错档位就比 Obsidian 明显更淡 */
+  color: var(--tab-text-color-active);
+  font-size: var(--tab-font-size);
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+.lb .tab:hover {
+  background: var(--background-modifier-hover);
+}
+
+.lb .tab.is-active {
+  background: var(--tab-background-active);
+  color: var(--tab-text-color-focused-active-current);
+  /* 第 104 轮：Obsidian 的选中页签有一圈 1px 描边（只画上/左/右，底部由外圆角收口） */
+  box-shadow: inset 0 1px 0 var(--divider-color), inset 1px 0 0 var(--divider-color),
+    inset -1px 0 0 var(--divider-color);
+}
+
+.lb .tab:not(.is-active) + .tab:not(.is-active) {
+  box-shadow: inset 1px 0 0 var(--divider-color);
+}
+
+.lb .tab::before,
+.lb .tab::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 100%;
+  box-shadow: 0 0 0 30px transparent;
+  pointer-events: none;
+}
+
+.lb .tab::before {
+  left: -20px;
+  clip-path: inset(50% -10px 0 50%);
+}
+
+.lb .tab::after {
+  right: -20px;
+  clip-path: inset(50% 50% 0 -10px);
+}
+
+.lb .tab.is-active::before,
+.lb .tab.is-active::after {
+  box-shadow: inset 0 0 0 1px var(--divider-color), 0 0 0 40px var(--background-primary);
+}
+
+.lb .tab.is-dragging {
+  opacity: 0.7;
+}
+
+.lb .tab-title {
+  flex: 1 1 auto;          /* 第 55 轮：标题吃掉剩余宽度 → 关闭按钮被挤到最右（对齐 Obsidian） */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb .tab-close {
+  display: none;
+  align-items: center;
+  flex-shrink: 0;
+  margin-left: auto;       /* 兜底：即使标题很窄也贴右 */
+  padding: var(--tab-close-padding);
+  border-radius: var(--tab-close-radius);
+}
+
+.lb .tab:hover .tab-close,
+.lb .tab.is-active .tab-close {
+  display: inline-flex;
+}
+
+.lb .tab-close:hover {
+  background: var(--background-modifier-hover);
+  color: var(--tab-text-color-focused-active-current);
+}
+
+.lb .tab-bar {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  /* 第 104 轮：抄 Obsidian —— 页签条左边留 6px（最左侧页签不贴边） */
+  padding: 0 0 0 6px;
+  background: transparent;
+}
+
+.lb .titlebar {
+  height: var(--tab-header-height);
+  gap: 0;
+  padding: 0;
+  /* 第 104 轮：抄 Obsidian —— 页签条下面不画整条横线（选中页签要直接连到正文） */
+  border-bottom: 0;
+}
+
+.lb .titlebar .win-btn {
+  width: 44px;
+  height: var(--tab-header-height);
+  border-radius: 0;
+}
+
+.lb .sidebar-toggle {
+  width: var(--ribbon-width);
+  height: var(--tab-header-height);
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.lb .sidebar-toggle.mod-right {
+  width: 36px;
+}
+
+.lb .sidebar-toggle:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lb .tb-right {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.lb .right-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  align-self: stretch;   /* 让左缘那条分隔线铺满整条顶栏（和下面的面板连成一条） */
+  padding-left: 8px;
+  width: calc(var(--outline-width) - var(--titlebar-controls-width));
+  box-sizing: border-box;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-left: 1px solid var(--divider-color);
+  -webkit-app-region: no-drag;
+}
+
+.lb .tab {
+  height: 34px;
+  min-width: 110px;
+  border-radius: 10px 10px 0 0;
+  align-self: flex-end;
+}
+
+.lb .right-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 25px;
+  border: none;
+  border-radius: var(--radius-s, 4px);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.lb .right-tab:hover {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lb .right-tab.on {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.lb .tab {
+  flex: 0 1 var(--tab-width);
+  width: var(--tab-width);
+  min-width: 0;
+  max-width: var(--tab-max-width);
+}
+
+.lb .titlebar .tab-bar {
+  -webkit-app-region: drag;
+}
+
+.lb .rs-handle {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  /* 第 104 轮：手柄现在盖到顶栏上了 —— 那 40px 是窗口拖拽区，要显式排除，否则按下去是拖窗口 */
+  -webkit-app-region: no-drag;
+  z-index: 6;
+  background: transparent;
+  transition: background-color 200ms ease-in-out, border-color 200ms ease-in-out;
+}
+
+.lb .rs-handle.left {
+  left: calc(var(--ribbon-width) + var(--sidebar-width) - var(--divider-width-hover));
+  width: var(--divider-width-hover);
+  border-right: 1px solid var(--divider-color);
+  cursor: col-resize;
+}
+
+.lb .rs-handle.right {
+  right: calc(var(--outline-width) - var(--divider-width-hover));
+  width: var(--divider-width-hover);
+  border-left: 1px solid var(--divider-color);
+  cursor: col-resize;
+}
+
+.lb .rs-handle:hover,
+.lb .rs-handle.dragging {
+  background: var(--divider-color-hover);
+  border-color: var(--divider-color-hover);
+}
+

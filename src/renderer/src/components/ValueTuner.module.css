@@ -1,0 +1,13 @@
+.value-tuner {
+  min-width: 20em;
+  position: absolute;
+  bottom: 0;
+  padding: 1.2em;
+  margin: 1em;
+  border-radius: var(--radius-l);
+  color: var(--text-normal);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: var(--shadow-l);
+  backdrop-filter: blur(10px);
+}

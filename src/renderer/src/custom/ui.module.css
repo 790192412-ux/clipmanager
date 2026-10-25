@@ -1,0 +1,20 @@
+/* 第 45 轮清理：只保留仍在使用的轨道条 chip。
+   其余旧轮次的 treeRow/footer/ribbon/segmentFooter/dropButton 已删除。 */
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  color: var(--text-normal);
+  background: var(--background-modifier-hover);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip:hover {
+  background-color: var(--background-modifier-active-hover);
+}

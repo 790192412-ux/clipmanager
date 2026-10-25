@@ -1,0 +1,39 @@
+.CheckboxRoot {
+  all: unset
+}
+
+.CheckboxRoot {
+  flex-shrink: 0;
+  background-color: var(--background-primary);
+  width: 1em;
+  height: 1em;
+  border: .1em solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-s);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.CheckboxRoot:hover {
+  border-color: var(--text-muted);
+}
+.CheckboxRoot:focus-visible {
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+}
+.CheckboxRoot[data-state='checked'] {
+  background-color: var(--interactive-accent);
+  border-color: var(--interactive-accent);
+}
+
+.CheckboxIndicator {
+  color: var(--text-on-accent);
+}
+
+.CheckboxRoot[data-disabled]{
+  opacity: .5;
+}
+
+.Label {
+  padding-left: .5em;
+  line-height: 1.2;
+  color: var(--text-normal);
+}

@@ -1,0 +1,888 @@
+/* ============================================================================
+   tokens.css —— 设计令牌（唯一真值源）
+   ----------------------------------------------------------------------------
+   来源：Obsidian 1.14.4 实测（2026-10-15，CDP 读 computed style）
+   证据：相关文档/证据/obsidian-probe-1.json     —— 943 个 CSS 变量全量（明/暗两套）
+        相关文档/证据/obsidian-geometry.json     —— 笔记侧骨架尺寸实测
+        相关文档/证据/obsidian-ui-menus.json     —— 右键菜单 / 图标名 / 缩进实测
+   文档：相关文档/03.参考App采集与对照清单.md
+
+   规则：
+     ① 界面值只引用令牌，不写魔数
+     ② 新增令牌必须有实测真值或明确决策（记进 03 文档），不凭印象
+     ③ 命名沿用 Obsidian 原名，便于随时回查对照
+     ④ 尺寸单位一律 px（除行高比例），避免 rem 受根字号影响
+
+   分区：1 灰阶 · 2 语义色 · 3 字体 · 4 间距 · 5 圆角 · 6 描边/阴影 · 7 图标
+        8 骨架尺寸（笔记侧）· 9 兼容层（旧变量）
+   ============================================================================ */
+
+
+/* ───────────────────────── 1 + 2. 颜色（明/暗两套，实测值） ───────────────────────── */
+
+:root {
+  color-scheme: dark;
+
+  /* 1. 灰阶 —— Obsidian --color-base-*（暗色主题：数值越大越亮） */
+  --color-base-00: #1C1C1C;
+  --color-base-05: #212121;
+  --color-base-10: #232323;
+  --color-base-20: #282828;
+  --color-base-25: #2e2e2e;
+  --color-base-30: #333333;
+  --color-base-35: #3f3f3f;
+  --color-base-40: #555555;
+  --color-base-50: #666666;
+  --color-base-60: #999999;
+  --color-base-70: #b3b3b3;
+  --color-base-100: #dadada;
+
+  /* 2. 语义色 —— 背景 */
+  --background-primary: #1C1C1C;
+  --background-primary-alt: #232323;
+  --background-secondary: #282828;
+  --background-secondary-alt: #333333;
+  --background-modifier-border: #333333;
+  --background-modifier-border-hover: #3f3f3f;
+  --background-modifier-hover: color-mix(in oklch, white 6.7%, transparent);
+  --background-modifier-active-hover: color-mix(in oklch, hsl(258, 88%, 66%) 10%, transparent);
+  --background-modifier-form-field: #2e2e2e;
+  --background-modifier-success: #44cf6e;
+  --background-modifier-error: #fb464c;
+  --background-modifier-box-shadow: rgba(0, 0, 0, 0.3);
+
+  /* Prompt（快速切换 / 命令面板 · 第 97 轮）—— 真值 Obsidian 1.14.4 app.css */
+  --prompt-background: var(--background-primary);
+  --prompt-backdrop-filter: none;
+  --prompt-input-height: 40px;
+  --prompt-width: 700px;
+  --prompt-max-width: 80vw;
+  --prompt-max-height: 70vh;
+  --prompt-border-width: var(--border-width);
+  --prompt-border-color: var(--color-base-40, var(--background-modifier-border-focus));
+  --background-modifier-cover: rgba(10, 10, 10, 0.4);
+
+
+  /* 2. 语义色 —— 文字 */
+  --text-normal: #dadada;
+  --text-muted: #b3b3b3;
+  --text-faint: #666666;
+  --text-on-accent: white;
+  --text-accent: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+  --text-accent-hover: hsl(calc(258 - 5), calc(88% * 1.05), calc(66% * 1.29));
+  --text-selection: color-mix(in oklch, hsl(258, 88%, 66%) 33%, transparent);
+  --text-error: #fb464c;
+  --text-success: #44cf6e;
+  --text-warning: #e9973f;
+
+  /* 2. 语义色 —— 交互件 */
+  --interactive-normal: #333333;
+  --interactive-hover: #3f3f3f;
+  --interactive-accent: hsl(258, 88%, 66%);
+  --interactive-accent-hover: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+  --interactive-accent-hsl: 258, 88%, 66%;
+  --color-accent-hsl: 258, 88%, 66%;
+
+  /* 2. 语义色 —— 分区 / 结构 */
+  --divider-color: #333333;
+  /* 实测 Obsidian：--indentation-guide-color: color-mix(in oklch, mono-100 12%, transparent) */
+  --indentation-guide-color: color-mix(in oklch, white 12%, transparent);
+  --divider-color-hover: hsl(258, 88%, 66%);
+  --titlebar-background: #282828;
+  --titlebar-text-color: #b3b3b3;
+  --ribbon-background: #282828;
+  --ribbon-background-collapsed: #1C1C1C;
+  --status-bar-background: #282828;
+  --status-bar-text-color: #b3b3b3;
+  --status-bar-border-color: #333333;
+
+  /* 2. 语义色 —— 标签页（实测 --tab-*） */
+  --tab-container-background: #282828;
+  --tab-background-active: #1C1C1C;
+  --tab-text-color: #666666;
+  --tab-text-color-active: #b3b3b3;
+  --tab-text-color-focused-active-current: #dadada;
+  --tab-outline-color: #333333;
+
+  /* 2. 语义色 —— 调色板 */
+  --color-red: #fb464c;
+  --color-orange: #e9973f;
+  --color-yellow: #e0de71;
+  --color-green: #44cf6e;
+  --color-cyan: #53dfdd;
+  --color-blue: #027aff;
+  --color-purple: #a882ff;
+  --color-pink: #fa99cd;
+
+  /* 2. 语义色 —— 组件 */
+  --tag-background: color-mix(in oklch, hsl(258, 88%, 66%) 10%, transparent);
+  --tag-color: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+  --tag-background-hover: color-mix(in oklch, hsl(258, 88%, 66%) 20%, transparent);
+  --checkbox-border-color: #666666;
+  --checkbox-color: hsl(258, 88%, 66%);
+  /* 第 39 轮新增：对齐 Obsidian 1.14.4 app.css 的复选框/任务行令牌 */
+  --checkbox-color-hover: var(--interactive-accent-hover);
+  --checkbox-border-color-hover: var(--text-muted);
+  --checkbox-marker-color: var(--text-on-accent);   /* 暗色实测：--text-on-accent */
+  --checklist-done-decoration: line-through;        /* 实测：.HyperMD-task-line[data-task=x] */
+  --checklist-done-color: var(--text-muted);
+  --code-bracket-background: var(--background-modifier-hover);
+  --link-color: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+  --link-color-hover: hsl(calc(258 - 5), calc(88% * 1.05), calc(66% * 1.29));
+  /* 第 53 轮：链接族令牌（真值 = Obsidian 1.14.4 app.css §link / 隔离实例实测）
+     外部链接 = 强调色 + 下划线 + 外链图标；内部双链 = 强调色、**无下划线**；
+     不存在的双链 = 同色 + opacity .7（.is-unresolved） */
+  --link-decoration-hover: underline;
+  --link-decoration-thickness: auto;
+  --link-external-color: var(--link-color);
+  --link-external-color-hover: var(--link-color-hover);
+  --link-external-decoration: underline;
+  --link-external-decoration-hover: underline;
+  --link-unresolved-color: var(--link-color);
+  --link-unresolved-opacity: 0.7;
+  --link-unresolved-filter: none;
+  --link-unresolved-decoration-style: solid;
+  --link-unresolved-decoration-color: color-mix(in oklch, var(--interactive-accent) 30%, transparent);
+  --code-background: #232323;
+  --code-normal: #dadada;
+  /* 代码高亮配色（实测：明/暗不同值，已在主题块内分别定义） */
+  --code-keyword: #fa99cd;
+  --code-string: #44cf6e;
+  --code-comment: #666666;
+  --code-value: #a882ff;
+  --code-tag: #fb464c;
+  --code-property: #53dfdd;
+  --code-important: #e9973f;
+  --code-punctuation: #b3b3b3;
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb-bg: color-mix(in oklch, white 10%, transparent);
+  --scrollbar-active-thumb-bg: color-mix(in oklch, white 20%, transparent);
+
+  /* 6. 阴影 */
+  --shadow-s: 0px 1px 2px rgba(0, 0, 0, 0.121), 0px 3.4px 6.7px rgba(0, 0, 0, 0.179), 0px 15px 30px rgba(0, 0, 0, 0.3);
+  --shadow-l: 0px 1.8px 7.3px rgba(0, 0, 0, 0.071), 0px 6.3px 24.7px rgba(0, 0, 0, 0.112), 0px 30px 90px rgba(0, 0, 0, 0.2);
+  --modal-shadow: none;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* 1. 灰阶（亮色主题：数值越大越暗） */
+  --color-base-00: #ffffff;
+  --color-base-05: #fcfcfc;
+  --color-base-10: #fafafa;
+  --color-base-20: #f6f6f6;
+  --color-base-25: #efefef;
+  --color-base-30: #e4e4e4;
+  --color-base-35: #dadada;
+  --color-base-40: #bdbdbd;
+  --color-base-50: #ababab;
+  --color-base-60: #707070;
+  --color-base-70: #5c5c5c;
+  --color-base-100: #222222;
+
+  /* 2. 语义色 —— 背景 */
+  --background-primary: #ffffff;
+  --background-primary-alt: #fafafa;
+  --background-secondary: #f6f6f6;
+  --background-secondary-alt: #fcfcfc;
+  --background-modifier-border: #e4e4e4;
+  --background-modifier-border-hover: #dadada;
+  --background-modifier-hover: color-mix(in oklch, black 6.7%, transparent);
+  --background-modifier-active-hover: color-mix(in oklch, hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075)) 10%, transparent);
+  --background-modifier-form-field: #ffffff;
+  --background-modifier-success: #08b94e;
+  --background-modifier-error: #e93147;
+  --background-modifier-box-shadow: rgba(0, 0, 0, 0.1);
+
+  /* Prompt（快速切换 / 命令面板 · 第 97 轮）—— 真值 Obsidian 1.14.4 app.css */
+  --prompt-background: var(--background-primary);
+  --prompt-backdrop-filter: none;
+  --prompt-input-height: 40px;
+  --prompt-width: 700px;
+  --prompt-max-width: 80vw;
+  --prompt-max-height: 70vh;
+  --prompt-border-width: var(--border-width);
+  --prompt-border-color: var(--color-base-40, var(--background-modifier-border-focus));
+  --background-modifier-cover: rgba(220, 220, 220, 0.4);
+
+
+  /* 2. 语义色 —— 文字 */
+  --text-normal: #222222;
+  --text-muted: #5c5c5c;
+  --text-faint: #ababab;
+  --text-on-accent: white;
+  --text-accent: hsl(258, 88%, 66%);
+  --text-accent-hover: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+  --text-selection: color-mix(in oklch, hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075)) 20%, transparent);
+  --text-error: #e93147;
+  --text-success: #08b94e;
+  --text-warning: #ec7500;
+
+  /* 2. 语义色 —— 交互件 */
+  --interactive-normal: #ffffff;
+  --interactive-hover: #fafafa;
+  --interactive-accent: hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075));
+  --interactive-accent-hover: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+
+  /* 2. 语义色 —— 分区 / 结构 */
+  --divider-color: #e4e4e4;
+  --indentation-guide-color: color-mix(in oklch, black 12%, transparent);
+  --divider-color-hover: hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075));
+  --titlebar-background: #f6f6f6;
+  --titlebar-text-color: #5c5c5c;
+  --ribbon-background: #f6f6f6;
+  --ribbon-background-collapsed: #ffffff;
+  --status-bar-background: #f6f6f6;
+  --status-bar-text-color: #5c5c5c;
+  --status-bar-border-color: #e4e4e4;
+
+  /* 2. 语义色 —— 标签页（实测 --tab-*） */
+  --tab-container-background: #f6f6f6;
+  --tab-background-active: #ffffff;
+  --tab-text-color: #ababab;
+  --tab-text-color-active: #5c5c5c;
+  --tab-text-color-focused-active-current: #222222;
+  --tab-outline-color: #e4e4e4;
+
+  /* 2. 语义色 —— 调色板 */
+  --color-red: #e93147;
+  --color-orange: #ec7500;
+  --color-yellow: #e0ac00;
+  --color-green: #08b94e;
+  --color-cyan: #00bfbc;
+  --color-blue: #086ddd;
+  --color-purple: #7852ee;
+  --color-pink: #d53984;
+
+  /* 2. 语义色 —— 组件 */
+  --tag-background: color-mix(in oklch, hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075)) 10%, transparent);
+  --tag-color: hsl(258, 88%, 66%);
+  --tag-background-hover: color-mix(in oklch, hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075)) 20%, transparent);
+  --checkbox-border-color: #ababab;
+  --checkbox-color: hsl(calc(258 - 1), calc(88% * 1.01), calc(66% * 1.075));
+  --checkbox-color-hover: var(--interactive-accent-hover);
+  --checkbox-border-color-hover: var(--text-muted);
+  --checkbox-marker-color: var(--background-primary);  /* 浅色实测：--background-primary */
+  --checklist-done-decoration: line-through;
+  --checklist-done-color: var(--text-muted);
+  --code-bracket-background: var(--background-modifier-hover);
+  --link-color: hsl(258, 88%, 66%);
+  --link-color-hover: hsl(calc(258 - 3), calc(88% * 1.02), calc(66% * 1.15));
+  /* 第 53 轮：链接族令牌（同暗色，值由上面的 --link-color 派生） */
+  --link-decoration-hover: underline;
+  --link-decoration-thickness: auto;
+  --link-external-color: var(--link-color);
+  --link-external-color-hover: var(--link-color-hover);
+  --link-external-decoration: underline;
+  --link-external-decoration-hover: underline;
+  --link-unresolved-color: var(--link-color);
+  --link-unresolved-opacity: 0.7;
+  --link-unresolved-filter: none;
+  --link-unresolved-decoration-style: solid;
+  --link-unresolved-decoration-color: color-mix(in oklch, var(--interactive-accent) 30%, transparent);
+  --code-background: #fafafa;
+  --code-normal: #222222;
+  --code-keyword: #d53984;
+  --code-string: #08b94e;
+  --code-comment: #ababab;
+  --code-value: #7852ee;
+  --code-tag: #e93147;
+  --code-property: #00bfbc;
+  --code-important: #ec7500;
+  --code-punctuation: #5c5c5c;
+  --scrollbar-thumb-bg: color-mix(in oklch, black 10%, transparent);
+  --scrollbar-active-thumb-bg: color-mix(in oklch, black 20%, transparent);
+
+  /* 6. 阴影 */
+  --shadow-s: 0px 1px 2px rgba(0, 0, 0, 0.028), 0px 3.4px 6.7px rgba(0, 0, 0, 0.042), 0px 15px 30px rgba(0, 0, 0, 0.07);
+  --shadow-l: 0px 1.8px 7.3px rgba(0, 0, 0, 0.071), 0px 6.3px 24.7px rgba(0, 0, 0, 0.112), 0px 15px 30px rgba(0, 0, 0, 0.1);
+}
+
+
+/* ───────────────────────── 3~8. 尺寸类令牌（与主题无关） ───────────────────────── */
+
+:root {
+  /* 3. 字体（实测 --font-* / --line-height-*） */
+  --font-ui: 'Microsoft YaHei', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-monospace: ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+  --font-ui-smaller: 12px;
+  --font-ui-small: 13px;
+  --font-ui-medium: 15px;
+  --font-ui-large: 20px;
+  --font-text-size: 17px;
+  --line-height-tight: 1.3;
+  --line-height-normal: 1.5;
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+  --inline-title-size: 1.618em;      /* 实测 27.5px（正文 17px） */
+  --inline-title-margin-bottom: 13.75px;
+
+  /* 4. 间距（实测 --size-*，步进 4px） */
+  --size-2-1: 2px;
+  --size-2-2: 4px;
+  --size-2-3: 6px;
+  --size-4-1: 4px;
+  --size-4-2: 8px;
+  --size-4-3: 12px;
+  --size-4-4: 16px;
+  --size-4-6: 24px;
+  --size-4-8: 32px;
+  --size-4-9: 36px;
+  --size-4-10: 40px;
+  --size-4-12: 48px;
+  --size-4-16: 64px;
+  --size-4-18: 72px;
+
+  /* 5. 圆角 */
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+
+  /* 6. 描边 */
+  --border-width: 1px;
+  --divider-width-hover: 3px;
+
+  /* 7. 图标（实测 --icon-*，描边 2px） */
+  --icon-xs: 14px;
+  --icon-s: 16px;
+  --icon-m: 16px;
+  --icon-l: 18px;
+  --icon-xl: 32px;
+  --icon-stroke-width: 2px;
+
+  /* 8. 骨架尺寸（笔记侧，全部为实测 rect/padding） */
+  --titlebar-height: 30px;
+
+  /* 第 24 轮：顶栏三栏对齐（对齐 Obsidian 1.14.4 实测）
+     · 侧栏宽 260px（= .sidebar 宽度，顶栏的「文档/表格」切换区同宽，才能与目录树对齐）
+     · 右栏（大纲）宽 230px（顶栏右折叠按钮要贴在「正文右缘」，故同宽）
+     · 顶栏右侧窗口按钮组 3×44px（右折叠按钮要停在正文右缘，需扣掉这段） */
+  --sidebar-width: 260px;
+  --outline-width: 230px;
+  --titlebar-controls-width: 132px;
+
+  /* 左侧图标条 ribbon */
+  --ribbon-width: 44px;
+  --ribbon-padding: 8px 4px 12px;
+  --ribbon-button-height: 24px;
+  --ribbon-button-padding: 4px 6px;
+
+  /* 标签页 */
+  --tab-header-height: 40px;
+  --tab-header-padding: 0 8px;
+  --tab-gap: 0px;
+  --tab-height: 25px;
+  --tab-inner-padding: 0 6px;
+  --tab-radius: 4px;
+  --tab-width: 200px;
+  --tab-max-width: 320px;
+  --tab-font-size: 13px;
+  --tab-icon-size: 16px;                     /* 实测 tab icon 16×16 */
+  --tab-close-padding: 2px;                  /* 实测 .workspace-tab-header-inner-close-button padding: 2px */
+  --tab-close-radius: var(--radius-m);       /* 实测圆角 8px */
+
+  /* 侧栏头部（.nav-header）与按钮组 */
+  --nav-header-height: 40px;
+  --nav-header-padding: 8px;
+  --nav-buttons-height: 24px;
+  --nav-buttons-gap: 2px;
+
+  /* 文件树项（实测：顶层 24px，每级 +17px） */
+  --nav-item-height: 25px;
+  --nav-item-padding: 4px 8px 4px 24px;
+  --nav-item-padding-nested: 4px 8px 4px 41px;
+  --nav-item-indent-step: 17px;
+  --nav-item-margin-bottom: 2px;
+  --nav-item-radius: var(--radius-m);
+  --nav-item-font-size: 13px;
+  --nav-item-gap: var(--size-4-1);         /* 实测推导：箭头槽 16px + gap 4px 后，内容正好落在 24px */
+  --nav-children-padding-start: 4px;
+  --nav-children-margin-start: 12px;
+  --collapse-icon-size: 16px;
+  --collapse-icon-margin-start: -20px;   /* 实测：折叠箭头靠 -20px 负边距拉到内容起点左侧 */
+  --collapse-icon-color: var(--text-faint);              /* 实测 Obsidian 暗色 #666666 = --text-faint */
+  --collapse-icon-color-collapsed: var(--interactive-accent); /* 实测：折叠后箭头变强调色 */
+  --collapse-icon-opacity: 0.85;                          /* 实测：hover / 已折叠时的不透明度 */
+
+  /* 文件树行的绝对定位规则（实测 x 坐标反推）
+     行距侧栏边 12px；内容（文件夹名/文件名）起点 = 24px + 17px × 层级；
+     折叠箭头 = 4px + 17px × 层级；行内 gap 4px。                          */
+  --nav-row-inset: var(--size-4-3);          /* 实测 12px */
+  --nav-item-content-inset: 24px;            /* 实测：内容起点距行左边 24px */
+
+  /* 菜单（实测 .menu / .menu-item / .menu-separator） */
+  --menu-min-width: 200px;
+  --menu-padding: var(--size-2-3);           /* 实测 .menu 自身 padding 为 0，实际内缩来自内层（≈7px），取 6px */
+  --menu-item-height: 25px;
+  --menu-item-padding: 4px 8px;
+  --menu-item-gap: var(--size-4-2);          /* 实测 gap 8px */
+  --menu-item-radius: var(--radius-s);
+  --menu-item-font-size: var(--font-ui-small);
+  --menu-item-icon-size: 16px;               /* 实测 icon 16px / stroke-width 2 */
+  --menu-separator-margin: 6px -6px;
+  --menu-z-index: var(--lb-z-pop);           /* Obsidian 实测 z-index 65（体系不同）→ 我方统一走浮层层级令牌（第 42 轮） */
+
+  /* 文件树行背景（实测：与 --background-modifier-hover 同值，随主题走） */
+  --nav-item-background-hover: var(--background-modifier-hover);
+  --nav-item-background-active: var(--background-modifier-hover);
+
+  /* 通用图标按钮（.clickable-icon） */
+  --clickable-icon-height: 24px;
+  --clickable-icon-padding: 4px 6px;
+  --clickable-icon-radius: var(--radius-s);
+
+  /* 视图头（.view-header） */
+  --view-header-height: 39px;
+  --view-header-padding: 0 12px;
+  --view-header-gap: 8px;
+  --view-header-title-size: 13px;
+
+  /* 状态栏 */
+  --status-bar-height: 27px;
+  --status-bar-padding: 4px 8px 4px 4px;
+  --status-bar-gap: 4px;
+  --status-bar-font-size: 12px;
+  --status-bar-item-height: 18px;
+  --status-bar-item-padding: 3px 4px;
+  --status-bar-item-radius: var(--radius-s);
+
+  /* 编辑器 */
+  --editor-font-size: 17px;
+  --editor-line-height: 1.5;
+
+  /* 9. 正文排版（实测 Obsidian 令牌 + DOM 量值，2026-10-15） */
+  --file-margins-y: 32px;                 /* 实测：编辑区 scroller padding 32px */
+--file-margins-x: 32px;                /* 实测 Obsidian --file-margins-x = var(--size-4-8) = 32px：scroller 左右内边距 */
+  --line-width: 700px;                    /* 实测：正文内容最大宽 700px */
+  --p-spacing: 1rem;                      /* 实测令牌 */
+  --heading-padding-top: 17px;            /* 实测：h1/h2/h3/h5 均为 17px，margin 0 */
+
+  --h1-size: 1.618em;  --h1-weight: 700; --h1-line-height: 1.2; --h1-letter-spacing: -0.015em;
+  --h2-size: 1.462em;  --h2-weight: 680; --h2-line-height: 1.2; --h2-letter-spacing: -0.011em;
+  --h3-size: 1.318em;  --h3-weight: 660; --h3-line-height: 1.3; --h3-letter-spacing: -0.008em;
+  --h4-size: 1.188em;  --h4-weight: 640; --h4-line-height: 1.4; --h4-letter-spacing: -0.005em;
+  --h5-size: 1.076em;  --h5-weight: 620; --h5-line-height: 1.5; --h5-letter-spacing: -0.002em;
+  --h6-size: 1em;      --h6-weight: 600; --h6-line-height: 1.5; --h6-letter-spacing: 0em;  /* h6-size 未采到，用 Obsidian 默认 1em */
+
+  --heading-formatting: var(--color-base-50);   /* 标记符号（#、**）颜色：实测 #ababab / #666666 */
+  --list-indent-base: 25px;               /* 实测：一级列表内容起点 25px */
+  --list-indent: 38px;                    /* 实测：25 → 63 → 101，步进 38px（= 0.5625em × 4） */
+  --list-spacing: 0.075em;                /* 实测：上下各 1.275px */
+  --list-marker-color: var(--color-base-50);
+  /* 第 40 轮补齐（对齐 Obsidian 1.14.4 app.css 的令牌表） */
+  --code-operator: var(--color-red);          /* 实测：app.css --code-operator: var(--color-red) */
+  --code-border-width: 0px;                   /* 实测：默认 0 —— 行内代码其实没有可见边框 */
+  --code-border-color: var(--background-modifier-border);
+  --highlight-background: var(--text-highlight-bg);   /* 实测：--highlight-background 回落到 --text-highlight-bg */
+  /* 列表缩进参考线（对齐 Obsidian .cm-indent::before） */
+  --indentation-guide-offset: 0.85em;
+  --list-bullet-size: 0.3em;
+  --list-bullet-radius: 50%;              /* 实测：圆形实心点（不是 • 字形） */
+  /* 圆点水平位置：Obsidian 眉标列 = 0.75em 内缩 + 0.4em 破折号（点居中于破折号）
+     → 点中心 = 0.95em；我们用「标记列左移」实现：文本列 25px − 0.95em = 8.85px */
+  --list-bullet-dot-shift: calc(var(--list-indent-base) - 0.95em);
+  /* 任务行（复选框）：Obsidian 实测（16px 字号）复选框左缘 7.33px、文本列 26.66px
+     → 换成 em 就是 0.4583em / 1.6663em（可随字号缩放）
+     注：项目符号的文本列是 25px，任务行更宽——两者本来就不是同一列 */
+  --list-task-marker: 0.4583em;
+  --list-task-indent: 1.6663em;
+
+  /* 编写体验新增元素（实测 Obsidian app.css / 运行时令牌，2026-10-15） */
+  --text-highlight-bg: rgba(255, 208, 0, 0.4);   /* 实测：==高亮== 背景 */
+  --tag-size: 0.875em;
+  --tag-radius: 2em;
+  --tag-padding-x: 0.65em;
+  --tag-padding-y: 0.25em;
+  --blockquote-style: normal;             /* 实测：引用文字不斜体 */
+  --blockquote-background-color: transparent;
+  --hr-thickness: 2px;
+  --checkbox-size: 17px;
+  --checkbox-radius: 4px;                 /* 实测 Obsidian：--checkbox-radius 明暗都是 4px */
+  --checkbox-margin-inline-start: 0.85em;
+  --code-size: 0.875em;
+  --code-radius: var(--radius-s);
+  --code-white-space: pre-wrap;
+  --blockquote-border-thickness: 2px;
+  --blockquote-border-color: var(--interactive-accent);
+  --link-decoration: underline;
+  --link-weight: 400;
+  --table-header-size: 1em;
+  --table-header-weight: 600;
+  --table-line-height: 1.3;
+  --table-column-min-width: 6ch;
+
+  --inline-title-weight: 700;              /* 实测：内联标题 700 / 字距 -0.015em / 下边距 0.5em */
+  --inline-title-letter-spacing: -0.015em;
+
+  /* 10. Properties 面板（实测 Obsidian .metadata-*） */
+  --metadata-row-height: 30px;
+  --metadata-key-width: 153px;
+  --metadata-font-size: 0.875em;           /* 14.875px */
+  --metadata-input-padding: 4px 8px;
+  --metadata-value-padding-left: 24px;     /* 实测：值输入框左内边距 24px */
+  --metadata-radius: 6px;                  /* 实测行圆角 */
+  --metadata-container-padding: 8px 0;
+  --metadata-container-margin-bottom: 34px;
+  --metadata-add-margin-top: 7.4375px;
+}
+
+
+/* ───────────────────────── 9. 兼容层（旧变量 → 令牌） ─────────────────────────
+   说明：既有的 2000+ 行样式仍在用这批短名。值为实测等价的直接指向令牌；
+   不等价的保留原值，等笔记侧改造完再统一收口（见 03 文档 §七）。
+   禁止在新代码里继续使用这组名字。                                          */
+
+:root {
+  --bg0: var(--color-base-00);                    /* 实测等价 */
+  --border: var(--background-modifier-border);    /* 实测等价 */
+  --fg: var(--text-normal);                       /* 实测等价 */
+  --fg2: var(--text-muted);                       /* 实测等价 */
+  --acc: var(--color-purple);                     /* 实测等价 */
+
+  /* 与实测令牌不等价，暂留原值以防回归 */
+  --bg1: #212121;   /* 实测对应 --background-primary-alt（浅色 #fafafa） */
+  --bg2: #262626;   /* 实测对应 --background-secondary（浅色 #f6f6f6） */
+  --acc2: #7852ee;  /* 实测对应 --interactive-accent-hover */
+}
+
+:root[data-theme='light'] {
+  --bg1: #f6f6f6;
+  --bg2: #ececec;
+  --acc2: #6a45d9;
+}
+
+
+/* ───────────────────────── 11. 表格侧（多维表格）─────────────────────────
+   对齐目标：语雀桌面端 4.2.4 的「数据表」（Lake / lakex-table）
+   真值来源：CDP 管道通道实测（2026-10-15），明细见 03 文档 §十一
+   注：注释里的 --lt-* 是语雀自己的令牌名，便于回溯。
+   尺寸类与主题无关；颜色类分「暗（:root，应用默认）」与「亮（语雀实测）」两套。 */
+
+:root {
+  /* 字号 / 图标 / 圆角（--lt-size-*） */
+  --tbl-font-size: 14px; /* --lt-size-font-size */
+  --tbl-font-size-sm: 12px; /* --lt-size-font-size-sm */
+  --tbl-font-size-lg: 16px; /* --lt-size-font-size-lg */
+  --tbl-icon-size: 16px; /* --lt-size-icon-size */
+  --tbl-radius: 6px; /* --lt-size-border-radius */
+  --tbl-radius-sm: 4px;
+  --tbl-radius-lg: 8px;
+
+  /* 网格骨架 */
+  --tbl-row-height: 36px; /* --lt-size-grid-row-height（Row height = Low） */
+  --tbl-row-height-md: 64px; /* Middle（实测） */
+  --tbl-row-height-lg: 148px; /* High（实测） */
+  --tbl-header-height: 36px;
+  --tbl-add-row-height: 40px; /* --lt-size-grid-add-row-height */
+  --tbl-index-col-width: 80px; /* --lt-size-grid-index-col-width（行号+复选框+手柄合成列） */
+  --tbl-col-width: 180px; /* --lt-size-grid-col-default-width */
+  --tbl-col-min-width: 80px; /* --lt-size-grid-col-min-width */
+  --tbl-cell-pad-y: 7px; /* --lt-size-grid-cell-padding-h */
+  --tbl-cell-pad-x: 8px; /* --lt-size-grid-cell-padding-w */
+  --tbl-footer-height: 36px;
+  --tbl-selected-border: 2px; /* --lt-size-grid-cell-selected-border-width */
+  --tbl-group-gap: 20px; /* --lt-size-grid-group-gap */
+  --tbl-group-row-gap: 14px; /* --lt-size-grid-group-row-gap */
+  --tbl-group-radius: 6px;
+  --tbl-scrollbar-w: 6px; /* --lt-size-scrollbar-width */
+  --tbl-scrollbar-h: 8px;
+  --tbl-chip-height: 22px; /* chip 实测 */
+  --tbl-chip-pad-x: 6px;
+
+  /* 工具条 / 菜单 / 视图 tab */
+  --tbl-btn-height: 28px;
+  --tbl-btn-padding: 0 6px;
+  --tbl-btn-radius: 6px;
+  --tbl-tab-height: 22px;
+  --tbl-menu-item-height: 34px; /* --lt-size-menu-height */
+  --tbl-menu-item-height-sm: 28px;
+  --tbl-menu-width: 210px;
+  --tbl-modal-min-width: 460px; /* 筛选/排序/分组弹层 min-width（语雀实测） */
+  --tbl-box-padding: 8px; /* --lt-size-box-padding */
+
+  /* 层级（--lt-zindex-*） */
+  --tbl-z-header: 5;
+  --tbl-z-sticky-content: 3;
+  --tbl-z-sticky-col: 2;
+}
+
+/* 亮色 = 语雀实测计算值（A 级真值） */
+:root[data-theme='light'] {
+  --tbl-accent: rgb(0, 185, 107); /* --lt-color-primary（green-6） */
+  --tbl-accent-hover: rgb(0, 148, 86); /* green-7 */
+  --tbl-text: rgb(38, 38, 38); /* --lt-color-text-primary */
+  --tbl-text-secondary: rgb(88, 90, 90); /* --lt-color-text-secondary */
+  --tbl-text-muted: rgb(138, 143, 141); /* --lt-color-text-caption */
+  --tbl-text-disable: rgb(190, 192, 191);
+  --tbl-border: rgb(244, 245, 245); /* --lt-color-grid-border */
+  --tbl-border-strong: rgb(231, 233, 232); /* --lt-color-border-primary */
+  --tbl-bg: #ffffff;
+  --tbl-bg-header: #ffffff;
+  --tbl-bg-hover: #f8f9f9;
+  --tbl-bg-selected: rgba(94, 211, 217, 0.1); /* --lt-color-grid-cell-selected-background */
+  --tbl-sel-border: rgb(47, 142, 244); /* --lt-color-grid-cell-selected-border（blue-5） */
+  --tbl-toolbar-bg: rgb(250, 250, 250); /* --lt-color-toolbar-background */
+  --tbl-footer-bg: rgb(250, 250, 250); /* --lt-color-grid-footer-background */
+  --tbl-tabs-bg: #ffffff; /* --lt-color-toolbar-tabs-background */
+  /* 选中视图 tab 的底（截图像素实测 #FAFAFA；语雀 tab 条本身是白底） */
+  --tbl-tab-active-bg: #fafafa;
+  --tbl-scrollbar: rgb(190, 192, 191);
+  /* 弹层（筛选/排序/分组）：语雀 light 实测 */
+  --tbl-packet-1-bg: rgb(250, 250, 250); /* rgb(--lt-base-grey-1) */
+  --tbl-packet-2-bg: rgb(244, 245, 245); /* rgb(--lt-base-grey-2) */
+  --tbl-bg-tertiary: rgb(244, 245, 245); /* --lt-color-bg-tertiary */
+  --tbl-border-light: rgb(244, 245, 245); /* --lt-color-border-light */
+  --tbl-border-active: rgb(0, 185, 107); /* --lt-color-border-primary-active（green-6） */
+  --tbl-shadow-popover: 0 8px 16px 4px rgba(0, 0, 0, 0.04); /* --lt-color-shadow-popover */
+  /* 列拖动时整列的高亮底（第 42 轮）：语雀整列变蓝；亮色取选中色 blue-5 @12%，暗色待核 */
+  --tbl-bg-col-drag: rgba(47, 142, 244, 0.12);
+  /* 拖动换位提示线（第 44 轮）：语雀 --lt-color-cardborder-selected = blue-5（实测） */
+  --tbl-drag-line: rgb(47, 142, 244);
+}
+
+/* 暗色：语雀默认浅色，未采到暗色真值 → 沿用应用既有暗色语义，待核 */
+:root {
+  --tbl-accent: var(--acc2);
+  --tbl-accent-hover: var(--acc);
+  --tbl-text: var(--fg);
+  --tbl-text-secondary: var(--fg2);
+  --tbl-text-muted: var(--fg2);
+  --tbl-text-disable: #666666;
+  --tbl-border: var(--border);
+  --tbl-border-strong: var(--border);
+  --tbl-bg: var(--bg0);
+  --tbl-bg-header: var(--bg1);
+  --tbl-bg-hover: var(--bg1);
+  --tbl-bg-selected: rgba(120, 130, 255, 0.12);
+  --tbl-sel-border: var(--acc);
+  --tbl-toolbar-bg: var(--bg1);
+  --tbl-footer-bg: var(--bg1);
+  /* 第 101 轮（自定义）：页签条比工具条暗一级，选中页签才看得出「连成一体」 */
+  --tbl-tabs-bg: var(--bg0);
+  /* 暗色未采到语雀真值（自定义）：比 tab 条抬一级，保证选中项看得见 */
+  --tbl-tab-active-bg: #2f2f2f;
+  --tbl-scrollbar: #555555;
+  /* 弹层：暗色语雀真值取自 lt-vars（grey-1/2 = 20/31） */
+  --tbl-packet-1-bg: rgb(20, 20, 20);
+  --tbl-packet-2-bg: rgb(31, 31, 31);
+  --tbl-bg-tertiary: rgb(31, 31, 31);
+  --tbl-border-light: rgba(255, 255, 255, 0.04);
+  --tbl-border-active: var(--acc2);
+  --tbl-shadow-popover: 0 8px 16px 4px rgba(0, 0, 0, 0.04);
+  /* 语雀的列拖动高亮是「蓝」（亮色已采到 blue-5 家族；暗色按同一色系给，具体值待核） */
+  --tbl-bg-col-drag: rgba(47, 142, 244, 0.2);
+  /* 拖动换位提示线：语雀暗色未采，沿用实测的 blue-5（与亮色一致） */
+  --tbl-drag-line: rgb(47, 142, 244);
+}
+
+/* 选项 chip 色板：语雀 12 色系（一色一对：浅底 + 深字）。
+   底色取语雀实测过的浅阶（green-1 / blue-1 / 其余 -3），字色统一 -9 阶。 */
+:root[data-theme='light'] {
+  --tbl-opt-0-bg: rgb(218, 246, 234); --tbl-opt-0-fg: rgb(0, 61, 35);
+  --tbl-opt-1-bg: rgb(129, 223, 228); --tbl-opt-1-fg: rgb(0, 67, 71);
+  --tbl-opt-2-bg: rgb(150, 167, 253); --tbl-opt-2-fg: rgb(16, 30, 96);
+  --tbl-opt-3-bg: rgb(217, 234, 252); --tbl-opt-3-fg: rgb(0, 52, 107);
+  --tbl-opt-4-bg: rgb(186, 155, 242); --tbl-opt-4-fg: rgb(39, 0, 112);
+  --tbl-opt-5-bg: rgb(242, 151, 204); --tbl-opt-5-fg: rgb(92, 0, 54);
+  --tbl-opt-6-bg: rgb(241, 162, 171); --tbl-opt-6-fg: rgb(112, 0, 13);
+  --tbl-opt-7-bg: rgb(248, 184, 129); --tbl-opt-7-fg: rgb(102, 48, 0);
+  --tbl-opt-8-bg: rgb(245, 212, 128); --tbl-opt-8-fg: rgb(102, 73, 0);
+  --tbl-opt-9-bg: rgb(193, 231, 126); --tbl-opt-9-fg: rgb(42, 66, 0);
+  --tbl-opt-10-bg: rgb(219, 195, 154); --tbl-opt-10-fg: rgb(82, 63, 30);
+  --tbl-opt-11-bg: rgb(244, 245, 245); --tbl-opt-11-fg: rgb(38, 38, 38);
+}
+
+/* 暗色：同一色系的暗阶配对（待核——语雀未采到暗色真值） */
+:root {
+  --tbl-opt-0-bg: rgb(14, 47, 34); --tbl-opt-0-fg: rgb(188, 230, 213);
+  --tbl-opt-1-bg: rgb(26, 112, 116); --tbl-opt-1-fg: rgb(191, 225, 227);
+  --tbl-opt-2-bg: rgb(27, 42, 116); --tbl-opt-2-fg: rgb(181, 190, 237);
+  --tbl-opt-3-bg: rgb(25, 48, 72); --tbl-opt-3-fg: rgb(181, 208, 237);
+  --tbl-opt-4-bg: rgb(58, 28, 115); --tbl-opt-4-fg: rgb(202, 188, 231);
+  --tbl-opt-5-bg: rgb(112, 31, 78); --tbl-opt-5-fg: rgb(230, 188, 213);
+  --tbl-opt-6-bg: rgb(116, 27, 37); --tbl-opt-6-fg: rgb(230, 188, 193);
+  --tbl-opt-7-bg: rgb(119, 68, 24); --tbl-opt-7-fg: rgb(233, 207, 185);
+  --tbl-opt-8-bg: rgb(119, 92, 24); --tbl-opt-8-fg: rgb(238, 222, 180);
+  --tbl-opt-9-bg: rgb(85, 121, 21); --tbl-opt-9-fg: rgb(213, 225, 193);
+  --tbl-opt-10-bg: rgb(98, 78, 45); --tbl-opt-10-fg: rgb(226, 214, 192);
+  --tbl-opt-11-bg: rgb(31, 31, 31); --tbl-opt-11-fg: rgb(226, 226, 226);
+}
+
+
+/* ───────────────── 12. 表格侧 · 视图画布与卡片（看板 / 画册）─────────────────
+   对齐语雀 lakex-viewer-kanban / lakex-viewer-card 实测值（官方样式表，
+   见 03 文档 §十一）。语雀默认浅色，暗色仍是推导值（待核）。 */
+
+:root {
+  /* 尺寸（--lt-size-card-*，与主题无关） */
+  --tbl-kanban-col-width: 296px; /* .lakex-viewer-kanban-group{flex:0 0 296px} */
+  --tbl-kanban-col-collapse: 44px;
+  --tbl-kanban-header-height: 32px; /* .group-header{height:32px} */
+  --tbl-view-box-padding: 8px; /* --lt-size-box-padding */
+  --tbl-card-field-name-height: 19px; /* --lt-size-card-field-name-height */
+  --tbl-card-field-name-margin: 4px;
+  --tbl-card-field-height: 28px;
+  --tbl-card-field-text-height: 22px;
+  --tbl-card-content-padding: 20px; /* --lt-size-card-content-padding */
+  --tbl-card-field-margin: 12px;
+  --tbl-card-grid-gap: 12px; /* --lt-size-card-grid-gap */
+  --tbl-card-radius: var(--tbl-radius-lg); /* --lt-size-border-radius-medium 8px */
+  --tbl-card-cover-icon: 44px;
+}
+
+:root[data-theme='light'] {
+  --tbl-view-bg: rgb(250, 250, 250); /* --lt-color-view-background */
+  --tbl-view-content-bg: #ffffff; /* --lt-color-view-content-background */
+  --tbl-view-content-bg-hover: rgb(244, 245, 245);
+  --tbl-record-border-hover: rgb(190, 192, 191); /* grey-6 */
+  --tbl-cardborder-selected: rgb(47, 142, 244); /* blue-5 */
+  --tbl-view-highlight-bg: rgba(245, 203, 97, 0.45);
+  --tbl-border-primary: rgb(231, 233, 232); /* --lt-color-border-primary */
+  --tbl-bg-tertiary: rgb(244, 245, 245);
+  --tbl-bg-primary-hover: rgb(239, 240, 240);
+}
+
+:root {
+  --tbl-view-bg: var(--bg0);
+  --tbl-view-content-bg: var(--bg1);
+  --tbl-view-content-bg-hover: var(--bg2);
+  --tbl-record-border-hover: #555555;
+  --tbl-cardborder-selected: var(--acc);
+  --tbl-view-highlight-bg: rgba(245, 203, 97, 0.28);
+  --tbl-border-primary: var(--border);
+  --tbl-bg-tertiary: var(--bg2);
+  --tbl-bg-primary-hover: var(--bg2);
+}
+
+/* ───────────────── 13. 表格侧 · 表单视图（对齐语雀 Form view）─────────────────
+   真值来源：语雀官方数据表样式表 lakex_table_yq.<hash>.chunk.css（见 03 文档 §十四）。
+   语雀的「表单视图」本体是表单构建器（左 286px 字段列 + 右 488px 编辑区），
+   「Generate form」发布出去的是 .lakex-viewer-form。本项目无云发布 → 做本地填表，
+   对齐 .lakex-viewer-form 的尺寸；构建器尺寸只用于「表单配置」面板。 */
+:root {
+  --tbl-form-width: 458px;            /* .lakex-viewer-form{max-width:458px} */
+  --tbl-form-title-mt: 30px;          /* .lakex-viewer-form-title{margin-top:30px} */
+  --tbl-form-title-size: 32px;        /* font-size:32px */
+  --tbl-form-desc-mt: 16px;           /* margin-top:16px */
+  --tbl-form-desc-size: 14px;         /* --lt-size-font-size */
+  --tbl-form-rule-mt: 18px;           /* .lakex-viewer-form-rule{margin-top:18px} */
+  --tbl-form-rule-pt: 12px;           /* padding-top:12px */
+  --tbl-form-rule-size: 12px;         /* --lt-size-font-size-sm */
+  --tbl-form-list-mt: 48px;           /* .lakex-viewer-form-list.ant-form{margin-top:48px} */
+  --tbl-form-item-gap: 50px;          /* .ant-form-item{margin-bottom:50px} */
+  --tbl-form-label-pad: 15px;         /* .ant-form-item-label{padding:0 0 15px} */
+  --tbl-form-label-size: 16px;        /* --lt-size-font-size-lg */
+  --tbl-form-w-num: 328px;            /* number/phone/email/link */
+  --tbl-form-w-select: 440px;         /* select / checkbox */
+  --tbl-form-builder-col: 286px;      /* .lakex-form-col-container{width:286px} */
+  --tbl-form-builder-inner: 488px;    /* .lakex-form-item-inner-container{width:488px} */
+  --tbl-form-danger: rgb(223, 42, 63);/* --lt-base-red-6（必填 * / 错误态） */
+}
+
+:root[data-theme='light'] {
+  --tbl-form-bg: rgb(250, 250, 250);        /* --lt-color-bg-secondary（构建器内层） */
+  --tbl-form-rule-border: rgb(231, 233, 232); /* --lt-color-border-primary */
+}
+
+:root {
+  --tbl-form-bg: var(--bg1);
+  --tbl-form-rule-border: var(--border);
+}
+
+/* ───────────────── 14. 齿轮设置页（对齐 Obsidian 设置弹窗 .modal.mod-settings）───────────
+   真值来源：Obsidian 1.14.4（%APPDATA%\obsidian\obsidian-1.14.4.asar 里的 app.css）
+   实测规则：
+     .modal.mod-settings           → 90vw × 85vh，上限 1100×1000，圆角 12，1px 描边
+     .vertical-tab-header          → flex 0 0 25%，min 200 / max 250，右缘 1px 分隔线
+     .vertical-tab-nav-item        → padding 4px 8px，13px 字，圆角 8
+     .vertical-tab-header-group    → padding 12px 0；组标题 12px --text-faint 600
+     .setting-group                → max-width 700px，居中；组间距 24px
+     .setting-item                 → flex，row-gap 12，圆角 12，底 --setting-items-background
+     .setting-item:not(heading)    → padding 24px；分隔线用 ::before（左右各缩进 24）
+     .setting-item-name            → 13px --text-normal
+     .setting-item-description     → 12px --text-muted，padding-top 4
+     .setting-item-control         → 右对齐，gap 8
+   颜色为明/暗两套实测值。                                                            */
+:root {
+  --set-modal-w: 90vw;
+  --set-modal-h: 85vh;
+  --set-modal-max-w: 1100px;
+  --set-modal-max-h: 1000px;
+  --set-modal-radius: 12px;
+  --set-nav-min-w: 200px;
+  --set-nav-max-w: 250px;
+  --set-group-max-w: 700px;
+  --set-group-gap: 24px;
+  --set-items-radius: 12px;
+  --set-items-pad-x: 20px;   /* --setting-items-padding-x: var(--size-4-5) = 20px */
+  --set-items-pad-y: 20px;   /* --setting-items-padding-y: var(--size-4-5) = 20px */
+  --set-heading-pad-x: 16px; /* .setting-item-heading{padding:0 var(--size-4-4)=16px} */
+  --set-content-pad-x: 32px; /* .vertical-tab-content{padding-inline:max(32px, …)} */
+  --set-group-head-size: 15px; /* --setting-group-heading-size（未采到，暂用 font-ui-medium = 15px，待核） */
+  --set-item-name-size: 13px;
+  --set-item-desc-size: 12px;
+  --set-nav-item-size: 13px;
+  --set-nav-title-size: 12px;
+}
+
+:root[data-theme='light'] {
+  --settings-background: #ffffff;          /* --settings-background（实测） */
+  --setting-items-background: #fafafa;     /* --setting-items-background（实测） */
+  --setting-items-divider: #e4e4e4;        /* --setting-items-divider-color（实测） */
+  --setting-group-heading-color: #222222;  /* --setting-group-heading-color（实测） */
+  --set-modal-border: #dadada;             /* --modal-border-color（实测） */
+}
+
+:root {
+  --settings-background: #1c1c1c;          /* --settings-background（实测） */
+  --setting-items-background: #232323;     /* --setting-items-background（实测） */
+  --setting-items-divider: #333333;        /* --setting-items-divider-color（实测） */
+  --setting-group-heading-color: #dadada;  /* --setting-group-heading-color（实测） */
+  --set-modal-border: var(--border);       /* 暗色未采到 → 沿用应用分隔色（待核） */
+}
+
+/* ───────────────── 15. 浮层层级（z-index）─────────────────
+   起因（第 42 轮修 bug）：共用的「点外面关闭」透明层 .menu-overlay 在第 35 轮被抬到 **1310**
+   （为了让图表弹窗里的浮层能盖住弹窗），但一堆浮层**本体**还停在 120~1000 → 全被透明层盖住，
+   表现就是「点了没反应」（单元格的日期/单选/多选弹层就是这样坏掉的）。
+   定一条规矩：**浮层本体永远 > 透明层**，两者都用令牌，别再写字面量。 */
+:root {
+  --lb-z-modal: 1200;   /* 居中弹窗（图表编辑弹窗等）—— 透明层故意在它之上 */
+  --lb-z-overlay: 1310; /* 「点外面关闭」的透明点击层 */
+  --lb-z-pop: 1320;     /* 浮层本体（单元格弹层 / 菜单 / 筛选 / 色卡 …） */
+}
+
+/* ───────────── 16. 输入框 / 搜索（第 93 轮 · Obsidian 1.14.4 实测）─────────────
+   取证：隔离实例（%APPDATA%\obsidian\obsidian-1.14.4.asar）实算 —— 全局搜索输入框、文档内查找
+   输入框、核心插件页文本框/下拉框全部 30px 高 · 圆角 5px · 字号 13px。
+   关键结论（回答「内阴影太重」）：Obsidian 的输入框**没有内阴影** —— 它只有 1px 实线边框
+   （--background-modifier-border），聚焦时边框换 --background-modifier-border-focus + 外扩 2px 光晕
+   （box-shadow: 0 0 0 2px 同色）。--input-shadow 那套 inset 只用在 select / 按钮类上。 */
+:root {
+  --input-radius: 5px;              /* 实测 --input-radius = 5px（Windows；macOS 才是 radius-m） */
+  --input-height: 30px;             /* 实测 --input-height = 30px */
+  --input-icon-inset: 8px;          /* 实测 --input-icon-inset = size-4-2 = 8px */
+  --search-input-radius: var(--input-radius); /* 实测 --search-input-radius = var(--input-radius) */
+  --search-icon-size: 16px;         /* 实测 --search-icon-size = 16px */
+  --search-clear-button-size: 13px; /* 实测 --search-clear-button-size = 13px */
+  --search-result-background: #1c1c1c;
+  /* 命中处标黄（实测 .search-result-file-matched-text 底色，暗色 oklch(.88 .132 107.9 / .3)） */
+  --search-highlight-bg: oklch(0.88004 0.131911 107.863 / 0.3);
+  --highlight-mix-blend-mode: lighten; /* 实测：暗色 lighten / 亮色 darken */
+  --background-modifier-border-focus: #555555; /* 实测：暗色聚焦边框 #555 */
+  /* 实测暗色 --input-shadow（只给 select 这类控件用） */
+  --input-shadow: inset 0 0.5px 0.5px 0.5px rgba(255, 255, 255, 0.09), 0 2px 4px 0 rgba(0, 0, 0, 0.15),
+    0 1px 1.5px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.2), 0 0 0 0 transparent;
+  --input-shadow-hover: inset 0 0.5px 1px 0.5px rgba(255, 255, 255, 0.16), 0 2px 3px 0 rgba(0, 0, 0, 0.3),
+    0 1px 1.5px 0 rgba(0, 0, 0, 0.2), 0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 0 0 0 transparent;
+}
+
+:root[data-theme='light'] {
+  --search-result-background: #ffffff;
+  --search-highlight-bg: oklch(0.770907 0.157719 86.6498 / 0.3);
+  --highlight-mix-blend-mode: darken;
+  --background-modifier-border-focus: #bdbdbd; /* 实测：亮色聚焦边框 #bdbdbd */
+  --input-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.065), 0 0 0 0 transparent;
+  --input-shadow-hover: inset 0 0 0 1px rgba(0, 0, 0, 0.17), 0 1px 2px 0 rgba(0, 0, 0, 0.1), 0 0 0 0 transparent;
+}

@@ -1,0 +1,59 @@
+$swal2-outline-color: var(--background-modifier-border) !default;
+
+// see colors.ts primaryColor
+$swal2-confirm-button-background-color: var(--interactive-accent);
+
+$myswal-background: var(--background-primary);
+$myswal-foreground: var(--text-normal);
+$swal2-outline-color: $swal2-outline-color;
+
+$swal2-border: .1em solid $swal2-outline-color;
+$swal2-background: $myswal-background;
+$swal2-html-container-color: $myswal-foreground;
+$swal2-title-color: $myswal-foreground;
+$swal2-backdrop: var(--background-modifier-cover);
+
+// TOAST
+$swal2-toast-background: $myswal-background;
+$swal2-toast-button-focus-box-shadow: 0 0 0 1px $swal2-background, 0 0 0 3px $swal2-outline-color;
+
+$swal2-close-button-color: var(--text-muted);
+
+// FOOTER
+$swal2-footer-border-color: var(--background-secondary);
+$swal2-footer-color: $myswal-foreground;
+
+// TIMER POGRESS BAR
+$swal2-timer-progress-bar-background: var(--background-modifier-border-hover);
+
+// INPUT
+$swal2-input-color: $myswal-foreground;
+$swal2-input-background: var(--background-modifier-form-field);
+
+// VALIDATION MESSAGE
+$swal2-validation-message-background: var(--background-modifier-form-field);
+$swal2-validation-message-color: $myswal-foreground;
+
+// QUEUE
+$swal2-progress-step-background: var(--background-modifier-border);
+
+// COMMON VARIABLES FOR CONFIRM AND CANCEL BUTTONS
+$swal2-button-focus-box-shadow: 0 0 0 1px $swal2-background, 0 0 0 3px $swal2-outline-color;
+
+.swal2-textarea::placeholder {
+  color: var(--text-faint);
+}
+
+// Because radix-ui Dialog uses pointer-events: none on the whole app when a dialog is open, but we still want to interact with swal2 popups (which are on top)
+// Note that this is still kind of broken (clicks may go through the popup and scroll doesn't work), but better than nothing.
+// https://github.com/sweetalert2/sweetalert2/issues/665
+// https://github.com/radix-ui/primitives/issues/3353#issuecomment-2664085003
+// https://github.com/radix-ui/primitives/issues/3298
+// https://github.com/radix-ui/primitives/issues/2122
+// https://github.com/shadcn-ui/ui/issues/6988
+// TODO remove usage of sweetalert2 and use our own dialog component instead.
+.swal2-popup {
+  pointer-events: auto;
+}
+
+@import 'sweetalert2/src/sweetalert2.scss';
