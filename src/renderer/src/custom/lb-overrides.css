@@ -1108,6 +1108,41 @@ body.is-resizing * {
   line-height: 16px;
 }
 
+.lb .lb-segment-time {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.lb .lb-segment-time:hover:not(:disabled) {
+  color: var(--text-normal);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+}
+
+.lb .lb-segment-time:disabled {
+  cursor: inherit;
+}
+
+.lb .lb-segment-time-input {
+  width: 94px;
+  padding: 1px 3px;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  background: var(--background-modifier-form-field);
+  color: var(--text-normal);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .lb .lb-segment-name {
   display: inline-block;
   max-width: 100%;

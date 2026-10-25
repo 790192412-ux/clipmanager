@@ -57,6 +57,7 @@ import {
   RefuseOverwriteError, extractSubtitleTrackToSegments,
   mapRecommendedDefaultFormat,
   getFfCommandLine,
+  findNearestKeyFrameTime as findNearestKeyFrameTimeRaw,
 } from './ffmpeg';
 import { shouldCopyStreamByDefault, getAudioStreams, getRealVideoStreams, isAudioDefinitelyNotSupported, willPlayerProperlyHandleVideo, doesPlayerSupportHevcPlayback, getSubtitleStreams, enableVideoTrack, enableAudioTrack, canHtml5PlayerPlayStreams, isMatroska } from './util/streams';
 import { needsHvc1Tag } from './util/metadata';
@@ -718,7 +719,7 @@ function App() {
 
   const { thumbnailsSorted, setThumbnails } = useThumbnails({ filePath, zoomedDuration, zoomWindowStartTime, showThumbnails });
 
-  const { neighbouringKeyFrames, findNearestKeyFrameTime, readAllKeyframes } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
+  const { neighbouringKeyFrames, findNearestKeyFrameTime, readAllKeyframes, readKeyframesAround } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
   const { waveforms, overviewWaveform, renderOverviewWaveform } = useWaveform({ filePath, relevantTime, waveformEnabled, audioStream: activeAudioStreams[0], ffmpegExtractWindow, fileDuration });
 
   const generateOverviewWaveform = useCallback(async () => {
@@ -1759,12 +1760,21 @@ function App() {
   const toggleLastCommands = useCallback(() => setLastCommandsVisible((val) => !val), []);
   const toggleSettings = useCallback(() => setSettingsVisible((val) => !val), []);
 
-  const seekClosestKeyframe = useCallback((direction: number) => {
+  const seekClosestKeyframe = useCallback(async (direction: number) => {
     const sigma = detectedFps ? (1 / detectedFps) : 0.1; // because we don't want it to find the keyframe we're currently at.
-    const time = findNearestKeyFrameTime({ time: getRelevantTime() + direction * sigma, direction });
+    const centerTime = getRelevantTime();
+    const targetTime = centerTime + direction * sigma;
+
+    let time = findNearestKeyFrameTime({ time: targetTime, direction });
+    if (time == null && filePath != null && activeVideoStream != null) {
+      // keyframesEnabled=false 时不会后台读取；按关键帧跳转时再按需读一次
+      const frames = await readKeyframesAround(centerTime);
+      time = findNearestKeyFrameTimeRaw({ frames, time: targetTime, direction });
+    }
+
     if (time == null) return;
     seekAbs(time);
-  }, [detectedFps, findNearestKeyFrameTime, getRelevantTime, seekAbs]);
+  }, [activeVideoStream, detectedFps, filePath, findNearestKeyFrameTime, getRelevantTime, readKeyframesAround, seekAbs]);
 
   const onTimelineWheel = useTimelineScroll({ wheelSensitivity, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, invertTimelineScroll, zoomRel, seekRel, shortStep, seekClosestKeyframe });
 
@@ -2625,8 +2635,8 @@ function App() {
       seekForwards3: () => seekRelAccelerated(keyboardSeekSpeed3),
       seekBackwardsPercent: () => seekRelPercent(-0.01),
       seekForwardsPercent: () => seekRelPercent(0.01),
-      seekBackwardsKeyframe: () => seekClosestKeyframe(-1),
-      seekForwardsKeyframe: () => seekClosestKeyframe(1),
+      seekBackwardsKeyframe: () => { seekClosestKeyframe(-1).catch(() => undefined); },
+      seekForwardsKeyframe: () => { seekClosestKeyframe(1).catch(() => undefined); },
       seekPreviousFrame: () => shortStep(-1),
       seekNextFrame: () => shortStep(1),
       jumpPrevSegment: () => jumpSeg({ rel: -1 }),
@@ -3253,6 +3263,10 @@ function App() {
         inverseCutSegments={inverseCutSegments}
         getFrameCount={getFrameCount}
         formatTimecode={formatTimecode}
+        parseTimecode={parseTimecode}
+        fileDuration={fileDuration ?? 0}
+        setCutStart={setCutStart}
+        setCutEnd={setCutEnd}
         onSegClick={setCurrentSegIndex}
         updateSegOrder={updateSegOrder}
         updateSegOrders={updateSegOrders}
@@ -3556,19 +3570,11 @@ function App() {
                     />
 
                     <BottomBar
-                      seekAbs={seekAbs}
-                      currentCutSeg={currentCutSeg}
-                      setCutStart={setCutStart}
-                      setCutEnd={setCutEnd}
-                      startTimeOffset={startTimeOffset}
-                      setCutTime={setCutTime}
                       playing={playing}
                       shortStep={shortStep}
+                      seekClosestKeyframe={seekClosestKeyframe}
                       togglePlay={togglePlay}
                       isFileOpened={isFileOpened}
-                      darkMode={darkMode}
-                      formatTimecode={formatTimecode}
-                      parseTimecode={parseTimecode}
                     />
 
                   </div>

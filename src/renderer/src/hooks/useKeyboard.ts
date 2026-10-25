@@ -22,6 +22,15 @@ See also https://github.com/mifi/lossless-cut/issues/2515
 
 interface KeyEventParams { e: KeyboardEvent, action: KeyboardAction | undefined }
 
+function isEditableTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+}
+
+function isInDialog(target: EventTarget | null) {
+  return target instanceof HTMLElement && target.closest('[role="dialog"], [role="alertdialog"], .lb-settings') != null;
+}
+
 export default ({ keyBindings, keyUpActions, getKeyboardAction, closeExportConfirm, exportConfirmOpen }: {
   keyBindings: KeyBinding[],
   keyUpActions: Record<string, () => void>,
@@ -58,6 +67,18 @@ export default ({ keyBindings, keyUpActions, getKeyboardAction, closeExportConfi
     if (isEscape && !e.defaultPrevented && !e.isComposing && e.target instanceof HTMLElement && e.target !== document.body && e.target.closest('[role="dialog"], [role="alertdialog"]') == null) {
       e.target.blur();
       return;
+    }
+
+    // Space must keep working after clicking panel/zoom buttons. Without this, the focused
+    // button would receive the native Space activation instead of toggling playback.
+    if (e.code === 'Space' && !e.repeat && !e.isComposing && !e.defaultPrevented && !isEditableTarget(e.target) && !isInDialog(e.target)) {
+      const togglePlayFn = getKeyboardAction('togglePlayResetSpeed');
+      if (togglePlayFn != null) {
+        togglePlayFn();
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
     }
 
     // From now on, only handle key events when focus is on document body
@@ -170,6 +191,23 @@ export default ({ keyBindings, keyUpActions, getKeyboardAction, closeExportConfi
       document.removeEventListener('keyup', handleKeyUp);
     };
   }, [keyBindings]);
+
+  // Clicking a toolbar/panel/transport button should not leave focus there,
+  // otherwise Space/arrow shortcuts are swallowed by the focused control.
+  useEffect(() => {
+    const handleClick = (event: MouseEvent) => {
+      if (isEditableTarget(event.target) || isInDialog(event.target)) return;
+      const control = event.target instanceof HTMLElement
+        ? event.target.closest('button, [role="button"], [role="menuitem"], [role="option"]')
+        : null;
+      if (control instanceof HTMLElement) {
+        window.setTimeout(() => control.blur(), 0);
+      }
+    };
+
+    document.addEventListener('click', handleClick, true);
+    return () => document.removeEventListener('click', handleClick, true);
+  }, []);
 
   const updateKeyboardLayout = useCallback(async () => {
     setKeyboardLayoutMap(await navigator.keyboard.getLayoutMap());

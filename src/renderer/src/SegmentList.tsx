@@ -31,12 +31,14 @@ import { useSegColors } from './contexts';
 import { getSegmentTags } from './segments';
 import TagEditor, { cancelTagEditOnEscape } from './components/TagEditor';
 import InlineRename from './custom/InlineRename';
+import SegmentTimeField from './custom/SegmentTimeField';
+import SetCutpointButton from './components/SetCutpointButton';
 import { getActivePane, setActivePane } from './custom/activePane';
 import type { ContextMenuTemplate, DefiniteSegmentBase, FormatTimecode, GetFrameCount, InverseCutSegment, SegmentBase, SegmentTags, StateSegment } from './types';
 import type { UseSegments } from './hooks/useSegments';
 import * as Dialog from './components/Dialog';
 import { DialogButton } from './components/Button';
-import getSwal from './swal';
+import getSwal, { errorToast } from './swal';
 
 
 // eslint-disable-next-line react/display-name
@@ -46,6 +48,8 @@ const Segment = memo(({
   isActive,
   dragging,
   formatTimecode,
+  parseTimecode,
+  onEditSegmentTime,
   getFrameCount,
   updateSegOrder,
   onClick,
@@ -84,6 +88,8 @@ const Segment = memo(({
   isActive?: boolean | undefined,
   dragging?: boolean | undefined,
   formatTimecode: FormatTimecode,
+  parseTimecode: ParseTimecode,
+  onEditSegmentTime: (segmentIndex: number, type: 'start' | 'end', seconds: number) => boolean,
   getFrameCount: GetFrameCount,
   updateSegOrder: UseSegments['updateSegOrder'],
   onClick: (i: number, event: ReactMouseEvent) => void,
@@ -294,7 +300,27 @@ const Segment = memo(({
         onClick={handleDraggableClick}
       >
         {renderNumber()}
-        <span style={{ cursor, fontSize: `${Math.min(1, 26 / timeStr.length) * 12}px`, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{timeStr}</span>
+        <span style={{ cursor, fontSize: `${Math.min(1, 26 / timeStr.length) * 12}px`, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          <SegmentTimeField
+            value={seg.start}
+            disabled={invertCutSegments}
+            formatTimecode={formatTimecode}
+            parseTimecode={parseTimecode}
+            onCommit={(seconds) => onEditSegmentTime(index, 'start', seconds)}
+          />
+          {seg.end != null && (
+            <>
+              <span>-</span>
+              <SegmentTimeField
+                value={seg.end}
+                disabled={invertCutSegments}
+                formatTimecode={formatTimecode}
+                parseTimecode={parseTimecode}
+                onCommit={(seconds) => onEditSegmentTime(index, 'end', seconds)}
+              />
+            </>
+          )}
+        </span>
         {isMarker && <span className="lb-segment-kind">{t('Marker')}</span>}
         {isInitial && <span className="lb-segment-kind">{t('Whole file')}</span>}
       </div>
@@ -363,6 +389,7 @@ const Segment = memo(({
 function SegmentList({
   width,
   formatTimecode,
+  parseTimecode,
   cutSegments,
   inverseCutSegments,
   getFrameCount,
@@ -373,6 +400,9 @@ function SegmentList({
   addSegment,
   removeSegment,
   onRemoveSelected,
+  setCutStart,
+  setCutEnd,
+  fileDuration,
   onLabelSegment,
   firstSegmentAtCursor,
   splitCurrentSegment,
@@ -403,6 +433,7 @@ function SegmentList({
 }: {
   width: number,
   formatTimecode: FormatTimecode,
+  parseTimecode: ParseTimecode,
   cutSegments: StateSegment[],
   inverseCutSegments: InverseCutSegment[],
   getFrameCount: GetFrameCount,
@@ -413,6 +444,9 @@ function SegmentList({
   addSegment: UseSegments['addSegment'],
   removeSegment: UseSegments['removeSegment'],
   onRemoveSelected: UseSegments['removeSelectedSegments'],
+  setCutStart: () => void,
+  setCutEnd: () => void,
+  fileDuration: number,
   onLabelSegment: UseSegments['labelSegment'],
   firstSegmentAtCursor: StateSegment | undefined,
   splitCurrentSegment: UseSegments['splitCurrentSegment'],
@@ -450,6 +484,28 @@ function SegmentList({
   const segmentsTotal = useMemo(() => selectedSegments.reduce((acc, seg) => (seg.end == null ? 0 : seg.end - seg.start) + acc, 0), [selectedSegments]);
 
   const segmentsOrInverse: (InverseCutSegment | StateSegment)[] = invertCutSegments ? inverseCutSegments : cutSegments;
+
+  const onEditSegmentTime = useCallback((index: number, type: 'start' | 'end', seconds: number) => {
+    if (invertCutSegments) return false;
+    const seg = cutSegments[index];
+    if (seg == null) return false;
+
+    const clamped = Math.max(0, Math.min(seconds, fileDuration));
+    if (type === 'start') {
+      if (seg.end != null && clamped >= seg.end) {
+        errorToast(t('Segment start time must precede end time'));
+        return false;
+      }
+      updateSegAtIndex(index, { start: clamped });
+    } else {
+      if (clamped <= seg.start) {
+        errorToast(t('Segment start time must precede end time'));
+        return false;
+      }
+      updateSegAtIndex(index, { end: clamped });
+    }
+    return true;
+  }, [cutSegments, fileDuration, invertCutSegments, t, updateSegAtIndex]);
 
   const [editingSegmentId, setEditingSegmentId] = useState<string>();
   const [renameBatch, setRenameBatch] = useState(false);
@@ -611,6 +667,20 @@ function SegmentList({
     return (
       <div className="segment-footer no-user-select">
         <div className="segment-footer-actions">
+          <SetCutpointButton
+            currentCutSeg={cutSegments[currentSegIndex]}
+            side="start"
+            onClick={setCutStart}
+            title={actionTitle(t('Start current segment at current time'), 'setCutStart')}
+          />
+
+          <SetCutpointButton
+            currentCutSeg={cutSegments[currentSegIndex]}
+            side="end"
+            onClick={setCutEnd}
+            title={actionTitle(t('End current segment at current time'), 'setCutEnd')}
+          />
+
           <button
             type="button"
             className="clickable-icon"
@@ -772,6 +842,8 @@ function SegmentList({
         updateSegOrder={updateSegOrder}
         getFrameCount={getFrameCount}
         formatTimecode={formatTimecode}
+        parseTimecode={parseTimecode}
+        onEditSegmentTime={onEditSegmentTime}
         onSelectSingleSegment={onSelectSingleSegment}
         onToggleSegmentSelected={onToggleSegmentSelected}
         onDeselectAllSegments={onDeselectAllSegments}

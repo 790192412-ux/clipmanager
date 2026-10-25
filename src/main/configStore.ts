@@ -40,19 +40,21 @@ const defaultKeyBindings: KeyBinding[] = [
   { keys: 'KeyT', action: 'toggleStripAll' },
   { keys: 'ShiftLeft+KeyT', action: 'toggleStripCurrentFilter' },
 
-  { keys: 'ArrowLeft', action: 'seekBackwards' },
+  { keys: 'ArrowLeft', action: 'seekBackwardsKeyframe' },
   { keys: 'ControlLeft+ShiftLeft+ArrowLeft', action: 'seekBackwards2' },
   { keys: 'ControlLeft+ArrowLeft', action: 'seekBackwardsPercent' },
   { keys: 'MetaLeft+ArrowLeft', action: 'seekBackwardsPercent' },
-  { keys: 'AltLeft+ArrowLeft', action: 'seekBackwardsKeyframe' },
-  { keys: 'ShiftLeft+ArrowLeft', action: 'jumpCutStart' },
+  { keys: 'AltLeft+ArrowLeft', action: 'seekBackwards' },
+  { keys: 'ShiftLeft+ArrowLeft', action: 'seekPreviousFrame' },
+  { keys: 'BracketLeft', action: 'jumpCutStart' },
 
-  { keys: 'ArrowRight', action: 'seekForwards' },
+  { keys: 'ArrowRight', action: 'seekForwardsKeyframe' },
   { keys: 'ControlLeft+ShiftLeft+ArrowRight', action: 'seekForwards2' },
   { keys: 'ControlLeft+ArrowRight', action: 'seekForwardsPercent' },
   { keys: 'MetaLeft+ArrowRight', action: 'seekForwardsPercent' },
-  { keys: 'AltLeft+ArrowRight', action: 'seekForwardsKeyframe' },
-  { keys: 'ShiftLeft+ArrowRight', action: 'jumpCutEnd' },
+  { keys: 'AltLeft+ArrowRight', action: 'seekForwards' },
+  { keys: 'ShiftLeft+ArrowRight', action: 'seekNextFrame' },
+  { keys: 'BracketRight', action: 'jumpCutEnd' },
 
   { keys: 'ControlLeft+Home', action: 'jumpTimelineStart' },
   { keys: 'ControlLeft+End', action: 'jumpTimelineEnd' },
@@ -452,5 +454,39 @@ export async function init({ customConfigDir }: { customConfigDir: string | unde
 
     logger.info('Migrated config to version 2');
     set('version', 2);
+  }
+
+  // 第 51 轮：键盘布局调整（只迁移仍是旧默认的绑定）
+  const oldDefaultToNew = new Map<string, { keys: string, action: KeyBinding['action'] }>([
+    ['ArrowLeft|seekBackwards', { keys: 'ArrowLeft', action: 'seekBackwardsKeyframe' }],
+    ['ArrowRight|seekForwards', { keys: 'ArrowRight', action: 'seekForwardsKeyframe' }],
+    ['ShiftLeft+ArrowLeft|jumpCutStart', { keys: 'ShiftLeft+ArrowLeft', action: 'seekPreviousFrame' }],
+    ['ShiftLeft+ArrowRight|jumpCutEnd', { keys: 'ShiftLeft+ArrowRight', action: 'seekNextFrame' }],
+    ['AltLeft+ArrowLeft|seekBackwardsKeyframe', { keys: 'AltLeft+ArrowLeft', action: 'seekBackwards' }],
+    ['AltLeft+ArrowRight|seekForwardsKeyframe', { keys: 'AltLeft+ArrowRight', action: 'seekForwards' }],
+  ]);
+
+  const currentBindings = store.get('keyBindings') as KeyBinding[];
+  let migratedBindings = false;
+  const nextBindings = currentBindings.map((binding) => {
+    const replacement = oldDefaultToNew.get(`${binding.keys}|${binding.action}`);
+    if (replacement == null) return binding;
+    migratedBindings = true;
+    return replacement;
+  });
+
+  for (const binding of [
+    { keys: 'BracketLeft', action: 'jumpCutStart' as const },
+    { keys: 'BracketRight', action: 'jumpCutEnd' as const },
+  ]) {
+    if (!nextBindings.some(({ keys }) => keys === binding.keys)) {
+      nextBindings.push(binding);
+      migratedBindings = true;
+    }
+  }
+
+  if (migratedBindings) {
+    set('keyBindings', nextBindings);
+    logger.info('Migrated default keyboard bindings for ClipManager');
   }
 }

@@ -44,6 +44,23 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
 
   const findNearestKeyFrameTime = useCallback(({ time, direction }: { time: number, direction: number }) => ffmpegFindNearestKeyFrameTime({ frames: neighbouringKeyFrames, time, direction }), [neighbouringKeyFrames]);
 
+  const readKeyframesAround = useCallback(async (time: number) => {
+    if (!filePath || !videoStream) return [];
+    const frames = await readFramesAroundTime({ filePath, aroundTime: time, streamIndex: videoStream.index, window: ffmpegExtractWindow });
+    const newKeyFrames = frames.filter((frame) => frame.keyframe);
+    setNeighbouringKeyFrames((existingKeyFramesMap) => {
+      let existingFrames = Object.values(existingKeyFramesMap);
+      if (existingFrames.length >= maxKeyframes) {
+        existingFrames = sortBy(existingFrames, 'createdAt').slice(newKeyFrames.length);
+      }
+      return {
+        ...toObj(existingFrames),
+        ...toObj(newKeyFrames),
+      };
+    });
+    return newKeyFrames;
+  }, [ffmpegExtractWindow, filePath, maxKeyframes, videoStream]);
+
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setNeighbouringKeyFrames({}), [filePath, videoStream]);
 
@@ -105,7 +122,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
 
 
   return {
-    neighbouringKeyFrames, findNearestKeyFrameTime, keyframeByNumber, readAllKeyframes,
+    neighbouringKeyFrames, findNearestKeyFrameTime, keyframeByNumber, readAllKeyframes, readKeyframesAround,
   };
 }
 
