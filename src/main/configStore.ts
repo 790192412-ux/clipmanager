@@ -186,7 +186,7 @@ async function lookForNeighbourConfigFile() {
     // https://github.com/mifi/lossless-cut/issues/645#issuecomment-1001363314
     // https://stackoverflow.com/questions/46307797/how-to-get-the-original-path-of-a-portable-electron-app
     // https://github.com/electron-userland/electron-builder/blob/master/docs/configuration/nsis.md
-    if (!isWindows || process.windowsStore) return undefined;
+    if (!isWindows) return undefined;
     const appExeDir = process.env['PORTABLE_EXECUTABLE_DIR'] || dirname(app.getPath('exe'));
     const customConfigPath = join(appExeDir, configFileName);
     if (await pathExists(customConfigPath)) return appExeDir;

@@ -14,7 +14,6 @@ import { useSegColors } from './contexts';
 import { isExactTimecodeMatch } from './util/duration';
 import useUserSettings from './hooks/useUserSettings';
 import useActionTitle from './hooks/useActionTitle';
-import { checkAppPath } from './dialogs';
 import type { FormatTimecode, ParseTimecode, StateSegment } from './types';
 import mainApi from './mainApi';
 
@@ -253,10 +252,6 @@ function BottomBar({
     borderRadius: '50%',
     boxSizing: 'border-box',
   }), [playing]);
-
-  useEffect(() => {
-    checkAppPath();
-  }, []);
 
   const PlayPause = playing ? PauseIcon : PlayIcon;
 

@@ -2,7 +2,6 @@ import i18n from 'i18next';
 
 import { runFfmpegStartupCheck, getFfmpegPath } from './ffmpeg';
 import { openSendReportDialog } from './reporting';
-import { isMasBuild } from './util';
 
 
 // eslint-disable-next-line import/prefer-default-export
@@ -10,7 +9,7 @@ export async function runStartupCheck({ customFfPath, onError }: { customFfPath:
   try {
     return await runFfmpegStartupCheck();
   } catch (err) {
-    if (err instanceof Error && !isMasBuild) {
+    if (err instanceof Error) {
       if ('code' in err && err.code === 'ENOENT') {
         onError({
           title: i18n.t('Fatal: FFmpeg executable not found'),

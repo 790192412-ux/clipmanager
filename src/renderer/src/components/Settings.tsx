@@ -30,7 +30,7 @@ import AutoExportToggler from './AutoExportToggler';
 import Switch from './Switch';
 import useUserSettings from '../hooks/useUserSettings';
 import { askForFfPath } from '../dialogs';
-import { getEnableImportChaptersOptions, isMasBuild } from '../util';
+import { getEnableImportChaptersOptions } from '../util';
 import type { SupportedLanguage } from '../../../common/i18n';
 import { langNames } from '../../../common/i18n';
 import type { Config, EnableImportChapters, ModifierKey, TimecodeFormat } from '../../../common/types.js';
@@ -327,7 +327,7 @@ function Settings({
             </SettingItem>
             )}
 
-            {showAdvancedSettings && !isMasBuild && (
+            {showAdvancedSettings && (
             <SettingItem
               name={t('Custom FFmpeg directory (experimental)')}
               description={t('This allows you to specify custom FFmpeg and FFprobe binaries to use. Make sure the "ffmpeg" and "ffprobe" executables exist in the same directory, and then select the directory.')}

@@ -72,7 +72,6 @@ import {
   getDownloadMediaOutPath,
   isAbortedError,
   shootConfetti,
-  isMasBuild,
   readFileStats,
   makeSourceFileAccessError,
   transferTimestamps,
@@ -84,7 +83,7 @@ import getSwal, { errorToast, showPlaybackFailedMessage } from './swal';
 import { adjustRate } from './util/rate-calculator';
 import { askExtractFramesAsImages } from './dialogs/extractFrames';
 import type { CleanupChoicesType, OpenFileResponse } from './dialogs';
-import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, promptDownloadMediaUrl, showOutputNotWritable, deleteFiles, mustDisallowVob, toastError } from './dialogs';
+import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, promptDownloadMediaUrl, showOutputNotWritable, deleteFiles, toastError } from './dialogs';
 import { openSendReportDialog } from './reporting';
 import { sortSegments, convertSegmentsToChaptersWithGaps, hasAnySegmentOverlap, isDurationValid, getPlaybackAction, getSegmentTags, filterNonMarkers, isInitialSegment } from './segments';
 import type { GenerateMergedOutFileNamesParams, GeneratedOutFileNames } from './util/outputNameTemplate';
@@ -1662,7 +1661,7 @@ function App() {
 
       const existingHtml5FriendlyFile = await findExistingHtml5FriendlyFile(fp, cod);
 
-      const needsAutoHtml5ify = !existingHtml5FriendlyFile && !willPlayerProperlyHandleVideo({ streams: ffprobeMeta.streams, hevcPlaybackSupported, isMasBuild }) && validDuration;
+      const needsAutoHtml5ify = !existingHtml5FriendlyFile && !willPlayerProperlyHandleVideo({ streams: ffprobeMeta.streams, hevcPlaybackSupported }) && validDuration;
 
       console.log('loadMedia', { filePath: fp, customOutDir: cod, projectPath });
 
@@ -1803,8 +1802,6 @@ function App() {
       }
       path = mediaFilePath;
     }
-
-    if (/\.vob$/i.test(path) && mustDisallowVob()) return false;
 
     return loadMedia({ filePath: path, projectPath, tabMode });
   }, [ensureAccessToSourceDir, loadMedia]);
@@ -2121,7 +2118,6 @@ function App() {
 
       // https://en.wikibooks.org/wiki/Inside_DVD-Video/Directory_Structure
       if (newFilePaths.length === 1 && /^video_ts$/i.test(basename(firstNewFilePath))) {
-        if (mustDisallowVob()) return;
         newFilePaths = await readVideoTs(firstNewFilePath);
       }
 

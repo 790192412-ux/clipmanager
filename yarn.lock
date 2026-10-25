@@ -7633,13 +7633,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ky@npm:^2.0.2":
-  version: 2.0.2
-  resolution: "ky@npm:2.0.2"
-  checksum: 10/a146b47f7a19fb8b564fcbdb8418c61ccbbf7d1bc918db389bec4ac74221a417926b5701461b13b05e14055e479c8a1fcbb7364a5ff772828c054b31e0b2239a
-  languageName: node
-  linkType: hard
-
 "language-subtag-registry@npm:^0.3.20":
   version: 0.3.22
   resolution: "language-subtag-registry@npm:0.3.22"
@@ -7967,7 +7960,6 @@ __metadata:
     i18next-fs-backend: "npm:^2.6.6"
     immer: "npm:^11.1.8"
     json5: "npm:^2.2.3"
-    ky: "npm:^2.0.2"
     leaflet: "npm:^1.9.4"
     lodash: "npm:^4.18.1"
     luxon: "npm:^3.7.2"

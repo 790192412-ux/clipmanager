@@ -2,19 +2,17 @@ import type { CSSProperties, ReactNode } from 'react';
 import i18n from 'i18next';
 import { Trans } from 'react-i18next';
 import invariant from 'tiny-invariant';
-import ky from 'ky';
 import pMap from 'p-map';
 import { ArrowRightIcon, CircleHelpIcon, InfoIcon, TriangleAlertIcon } from '../custom/lucide-icons';
 
 import { formatDuration } from '../util/duration';
 import { parseRatio } from '../../../common/util';
 import { parseYouTube } from '../edlFormats';
-import { appPath, isMasBuild, isStoreBuild, isWindows, isWindowsStoreBuild, testFailFsOperation, trashFile, unlinkWithRetry } from '../util';
+import { isWindows, testFailFsOperation, trashFile, unlinkWithRetry } from '../util';
 import type { ParseTimecode } from '../types';
 import type { FindKeyframeMode } from '../ffmpeg';
 import { dangerColor, primaryColor, warningColor } from '../colors';
 import getSwal from '../swal';
-import isDev from '../isDev';
 import mainApi from '../mainApi';
 
 const { lstat } = window.require('node:fs/promises');
@@ -55,17 +53,6 @@ export async function askForYouTubeInput({ fileDuration }: { fileDuration?: numb
   return parsed.map((segment, i) => (
     i === parsed.length - 1 ? { ...segment, end: fileDuration } : segment
   ));
-}
-
-export async function askForInputDir(defaultPath?: string | undefined) {
-  const { filePaths } = await showOpenDialog({
-    properties: ['openDirectory', 'createDirectory'],
-    defaultPath: defaultPath!,
-    title: i18n.t('Please confirm folder'),
-    message: i18n.t('Press confirm to grant LosslessCut access to write the project file (due to App Sandbox restrictions).'),
-    buttonLabel: i18n.t('Confirm'),
-  });
-  return (filePaths && filePaths.length === 1) ? filePaths[0] : undefined;
 }
 
 export async function askForOutDir(defaultPath?: string | undefined) {
@@ -583,54 +570,4 @@ export function toastError(err: unknown) {
   const text = err instanceof Error ? err.message : String(err);
   const textTruncated = text.slice(0, 300);
   getSwal().toast.fire({ icon: 'error', title: i18n.t('Error'), text: textTruncated });
-}
-
-export async function checkAppPath() {
-  try {
-    const forceCheckMs = false;
-    const forceCheckTitle = false;
-    // this code is purposefully obfuscated to try to detect the most basic cloned app submissions to the MS Store
-    // eslint-disable-next-line no-useless-concat, one-var, one-var-declaration-per-line
-    const mf = 'mi' + 'fi.no', ap = 'Los' + 'slessC' + 'ut';
-    let payload: string | undefined;
-    if (isWindowsStoreBuild || (isDev && forceCheckMs)) {
-      const appPathOrMock = isDev ? String.raw`C:\Program Files\WindowsApps\37672NoveltyStudio.MediaConverter_9.0.6.0_x64__vjhnv588cyf84` : appPath;
-      const pathMatch = appPathOrMock.replaceAll('\\', '/').match(/Windows ?Apps\/([^/]+)/); // find the first component after WindowsApps
-      // example pathMatch: 37672NoveltyStudio.MediaConverter_9.0.6.0_x64__vjhnv588cyf84
-      if (!pathMatch) {
-        console.warn('Unknown path match', appPathOrMock);
-        return;
-      }
-      const pathSeg = pathMatch[1];
-      if (pathSeg == null) return;
-      if (pathSeg.startsWith(`57275${mf}.${ap}_`)) return;
-      // this will report the path and may return a msg
-      payload = `msstore-app-id:${pathSeg}`;
-      // also check all store fakes (different title:)
-    } else if (isStoreBuild || (isDev && forceCheckTitle)) {
-      const { title } = document;
-      if (!title.includes(ap)) {
-        payload = `store-app-title:${title}`;
-      }
-    }
-
-    if (payload) {
-      // eslint-disable-next-line no-useless-concat
-      const url = 'htt' + 'ps:/' + '/los' + 'sles' + 'sc' + 'ut-anal' + 'ytics.mi' + 'fi.n' + `o/${payload.length}/${encodeURIComponent(btoa(payload))}`;
-      // console.log('Reporting app', pathSeg, url);
-      const response = await ky(url).json<{ invalid?: boolean, title: string, text: string }>();
-      if (response.invalid) getSwal().toast.fire({ timer: 60000, icon: 'error', title: response.title, text: response.text });
-    }
-  } catch (err) {
-    if (isDev) console.warn(err instanceof Error && err.message);
-  }
-}
-
-export function mustDisallowVob() {
-  // Because Apple is being nazi about the ability to open "copy protected DVD files"
-  if (isMasBuild) {
-    getSwal().toast.fire({ icon: 'error', text: 'Unfortunately .vob files are not supported in the App Store version of LosslessCut due to Apple restrictions' });
-    return true;
-  }
-  return false;
 }

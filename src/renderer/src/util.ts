@@ -196,10 +196,6 @@ export function dragPreventer(ev: DragEvent) {
   ev.preventDefault();
 }
 
-export const isMasBuild = window.process.mas;
-export const isWindowsStoreBuild = window.process.windowsStore;
-export const isStoreBuild = isMasBuild || isWindowsStoreBuild;
-
 export function getExtensionForFormat(format: string) {
   const ext = {
     matroska: 'mkv',
@@ -360,7 +356,7 @@ export function setDocumentTitle({ working, progress }: {
     parts.push(working);
   }
 
-  parts.push(isStoreBuild ? appName : `${appName} ${appVersion}`);
+  parts.push(`${appName} ${appVersion}`);
 
   document.title = parts.join(' - ');
 }
