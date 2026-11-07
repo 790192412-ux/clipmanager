@@ -127,7 +127,7 @@ import HeaderMediaControls from './custom/HeaderMediaControls';
 import FullscreenScrubber from './custom/FullscreenScrubber';
 import StatusBar from './custom/StatusBar';
 import TaskProgress from './custom/TaskProgress';
-import { ImageInfoPanel, RightPanelEmpty, VideoInfoPanel } from './custom/RightPanelPlaceholder';
+import RightPanelBody from './custom/RightPanelBody';
 import mainApi from './mainApi.js';
 import { appDisplayName, projectSubdir } from '../../common/brand.js';
 import { join as pathJoin, basename, dirname, getCommonDir } from './util/path';
@@ -2392,11 +2392,6 @@ function App() {
     return basename(dirname(p));
   }, [batchFiles, filePath, currentVaultDir]);
 
-  function renderSubtitles() {
-    if (!activeSubtitle) return null;
-    return <track default kind="subtitles" label={activeSubtitle.lang} srcLang="en" src={activeSubtitle.url} />;
-  }
-
   // throw new Error('Test error boundary');
 
   // P1.10：tokens.css（从 LocalBase 原样搬来）用 :root[data-theme] 切明暗，跟 LocalBase 同一写法
@@ -2470,48 +2465,6 @@ function App() {
         onEditSegmentTags={onEditSegmentTags}
         getSegEstimatedSize={getSegEstimatedSize}
       />
-    );
-  }
-
-  function renderRightPanelBody() {
-    if (effectiveRightView === 'details') {
-      if (imagePath != null) return <ImageInfoPanel filePath={imagePath} info={imageInfo} size={imageSize} />;
-      if (isFileOpened && filePath != null) {
-        return (
-          <VideoInfoPanel
-            filePath={filePath}
-            stats={mainFileMeta?.stats}
-            ffprobeMeta={mainFileMeta?.ffprobeMeta}
-            detectedFps={detectedFps}
-            fileDuration={fileDuration}
-            formatTimecode={formatTimecode}
-          />
-        );
-      }
-      return <RightPanelEmpty />;
-    }
-
-    if (!isFileOpened || filePath == null) return <RightPanelEmpty />;
-    return (
-      <div className="right-panel-export">
-        {renderSegmentList()}
-        <div className="right-panel-export-actions no-user-select">
-          <button
-            type="button"
-            className="mod-cta right-panel-export-action"
-            onClick={() => { onExportConfirm().catch(() => undefined); }}
-          >
-            {t('Quick export')}
-          </button>
-          <button
-            type="button"
-            className="mod-secondary right-panel-export-action"
-            onClick={openExportDetails}
-          >
-            {t('Detailed settings')}…
-          </button>
-        </div>
-      </div>
     );
   }
 
@@ -2697,7 +2650,7 @@ function App() {
                         onFocusCapture={onVideoFocus}
                         onSeeked={onSeeked}
                       >
-                        {renderSubtitles()}
+                        {activeSubtitle && <track default kind="subtitles" label={activeSubtitle.lang} srcLang="en" src={activeSubtitle.url} />}
                       </video>
 
                       {filePath != null && compatPlayerEnabled && <MediaSourcePlayer rotate={effectiveRotation} filePath={filePath} videoStream={activeVideoStream} audioStreams={activeAudioStreams} masterVideoRef={videoRef} mediaSourceQuality={mediaSourceQuality} ffmpegHwaccel={ffmpegHwaccel} baseVideoStyle={mainVideoStyle} />}
@@ -2833,7 +2786,22 @@ function App() {
                   />
 
                   <div className="right-panel-body">
-                    {renderRightPanelBody()}
+                    <RightPanelBody
+                      view={effectiveRightView}
+                      imagePath={imagePath}
+                      imageInfo={imageInfo}
+                      imageSize={imageSize}
+                      isFileOpened={isFileOpened}
+                      filePath={filePath}
+                      stats={mainFileMeta?.stats}
+                      ffprobeMeta={mainFileMeta?.ffprobeMeta}
+                      detectedFps={detectedFps}
+                      fileDuration={fileDuration}
+                      formatTimecode={formatTimecode}
+                      segmentList={renderSegmentList()}
+                      onExportConfirm={onExportConfirm}
+                      onOpenExportDetails={openExportDetails}
+                    />
                   </div>
                 </div>
                 )}
