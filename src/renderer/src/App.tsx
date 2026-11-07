@@ -21,6 +21,7 @@ import useKeyboard from './hooks/useKeyboard';
 import useFileFormatState from './hooks/useFileFormatState';
 import useFrameCapture from './hooks/useFrameCapture';
 import useSegments from './hooks/useSegments';
+import useSessionPersistence from './hooks/useSessionPersistence';
 import useDirectoryAccess from './hooks/useDirectoryAccess';
 
 import type { UserSettingsContextType, AppContextType, SegColorsContextType } from './contexts';
@@ -125,7 +126,6 @@ import ImageViewer from './custom/ImageViewer';
 import type { ImageInfo } from './custom/ImageViewer';
 import RemuxDialog from './custom/RemuxDialog';
 import type { RemuxStartPayload } from './custom/RemuxDialog';
-import type { SessionTab } from './custom/TabStrip';
 import HeaderMediaControls from './custom/HeaderMediaControls';
 import FullscreenScrubber from './custom/FullscreenScrubber';
 import StatusBar from './custom/StatusBar';
@@ -170,10 +170,6 @@ function emitEvent(appEvent: AppEvent) {
   ipcRenderer.send('appEvent', appEvent satisfies AppEvent);
 }
 
-// P1.22 启动优化：记住上次的工作区（文件列表 + 当前文件），下次启动直接进主界面；
-// 只有「完全没有上次会话」才当作首次启动、弹「管理仓库」。
-// 存 localStorage（不进 configStore，避免上游 schema 合并冲突）。
-const SESSION_KEY = 'lc-session';
 const LARGE_TRASH_SIZE = 2 * 1024 ** 3;
 
 function formatSize(bytes: number) {
@@ -181,23 +177,6 @@ function formatSize(bytes: number) {
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${bytes} B`;
-}
-interface StartupSession { dir?: string, open?: string }
-
-function readStartupSession(): StartupSession | undefined {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw) as { dir?: unknown, open?: unknown, files?: unknown };
-    // 兼容旧格式（{ files: [...] }）
-    const legacyDir = Array.isArray(parsed.files) && typeof parsed.files[0] === 'string' ? dirname(parsed.files[0]) : undefined;
-    const dir = typeof parsed.dir === 'string' ? parsed.dir : legacyDir;
-    const open = typeof parsed.open === 'string' ? parsed.open : undefined;
-    if (!dir && !open) return undefined;
-    return { dir, open };
-  } catch {
-    return undefined;
-  }
 }
 
 function App() {
@@ -242,8 +221,6 @@ function App() {
   // State per application launch
   const [ffmpegInfo, setFfmpegInfo] = useState<Awaited<ReturnType<typeof runStartupCheck>>>();
   const lastOpenedPathRef = useRef<string>(undefined);
-  // 首次挂载时 currentVaultDir/filePath 还是空的，不能立刻把上次会话清掉（启动恢复会晚一步）
-  const hadVaultSessionRef = useRef(false);
   const [showRightBar, setShowRightBar] = useState(true);
   const [rightView, setRightView] = useState<RightView>('operations');
   // P1.10：右栏顶部图标页签（片段 / 截图 / 导出）—— 后两个先占位，后续接功能
@@ -282,23 +259,22 @@ function App() {
   const [draggingRight, setDraggingRight] = useState(false);
   const rightWRef = useRef(rightW);
   rightWRef.current = rightW;
-  // P1.7：本次会话打开过的文件（中栏标签页）
-  const [sessionTabs, setSessionTabs] = useState<SessionTab[]>([]);
-  const [recentDirs, setRecentDirs] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem('lc-recent-dirs');
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  // 上次启动留下的工作区（undefined = 首次启动 → 弹管理仓库）
-  const [startupSession] = useState(readStartupSession);
   // 左栏当前展示的目录（切仓库只改它，不改当前打开的文件）
   const [currentVaultDir, setCurrentVaultDir] = useState<string>();
   const [vaultFolders, setVaultFolders] = useState<string[]>([]);
   const [vaultTruncated, setVaultTruncated] = useState(false);
   const [selectedBatchFiles, setSelectedBatchFiles] = useState<string[]>([]);
+
+  const {
+    sessionTabs,
+    setSessionTabs,
+    recentDirs,
+    setRecentDirs,
+    startupSession,
+    addRecentDir,
+    reorderRecentDirs,
+    removeRecentDir,
+  } = useSessionPersistence({ filePath, currentVaultDir, batchFiles });
 
   const allUserSettings = useUserSettingsRoot();
   const { captureFormat, keyframeCut, preserveMetadata, preserveMetadataOnMerge, preserveMovData, preserveChapters, movFastStart, avoidNegativeTs, autoMerge, timecodeFormat, invertCutSegments, autoExportExtraStreams, askBeforeClose, enableImportChapters, enableAskForFileOpenAction, playbackVolume, autoSaveProjectFile, wheelSensitivity, waveformHeight, invertTimelineScroll, language, ffmpegExperimental, hideNotifications, hideOsNotifications, autoLoadTimecode, autoDeleteMergedSegments, exportConfirmEnabled, segmentsToChapters, simpleMode, cutFileTemplate, cutMergedFileTemplate, mergedFileTemplate, keyboardSeekAccFactor, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, treatInputFileModifiedTimeAsStart, treatOutputFileModifiedTimeAsStart, outFormatLocked, remuxFormat, remuxFileNameTemplate, safeOutputFileName, enableAutoHtml5ify, segmentsToChaptersOnly, keyBindings, enableSmartCut, customFfPath, storeProjectInWorkingDir, enableOverwriteOutput, autoHvc1Tag, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, captureFrameMethod, captureFrameQuality, captureFrameFileNameFormat, enableNativeHevc, cleanupChoices, preferStrongColors, outputFileNameMinZeroPadding, cutFromAdjustmentFrames, cutToAdjustmentFrames, waveformMode: waveformModePreference, thumbnailsEnabled, keyframesEnabled, reducedMotion, ffmpegHwaccel, videoFit, recentCustomOutDirs } = allUserSettings.settings;
@@ -309,9 +285,6 @@ function App() {
   const { withErrorHandling, handleError, genericError, setGenericError } = useErrorHandling();
 
   const { showGenericDialog, genericDialog, closeGenericDialog, confirmDialog, openExportFinishedDialog, openCutFinishedDialog, openConcatFinishedDialog, openCleanupFilesDialog, openShiftSegmentsDialog, openDecimateDialog } = useDialog();
-
-  // Note that each action may be multiple key bindings and this will only be the first binding for each action
-  const keyBindingByAction = useMemo(() => Object.fromEntries(keyBindings.map((binding) => [binding.action, binding])), [keyBindings]);
 
   const mainVideoStyle = useMemo<CSSProperties>(() => ({ ...videoStyle, objectFit: videoFit }), [videoFit]);
 
@@ -1053,7 +1026,7 @@ function App() {
     clearSegments();
     if (filePath != null) setSessionTabs((prev) => prev.filter((tab) => tab.path !== filePath));
     return true;
-  }, [isFileOpened, workingRef, askBeforeClose, confirmDialog, resetState, clearSegments, filePath]);
+  }, [isFileOpened, workingRef, askBeforeClose, confirmDialog, resetState, clearSegments, filePath, setSessionTabs]);
 
   const closeBatch = useCallback(async () => {
     if (askBeforeClose && !(await confirmDialog({ focusConfirm: true, description: i18n.t('Are you sure you want to close the loaded batch of files?') }))) return;
@@ -1869,7 +1842,7 @@ function App() {
       // 看起来像黑屏卡死。在 loadMedia 退出时兜底清掉，调用方再清一次也无害。
       setWorking(undefined);
     }
-  }, [storeProjectInWorkingDir, setWorking, loadEdlFile, getEdlFilePath, getLegacyEdlFilePath, enableImportChapters, ensureAccessToSourceDir, loadCutSegments, autoLoadTimecode, enableNativeHevc, ensureWritableOutDir, customOutDir, resetState, clearSegColorCounter, setCopyStreamIdsForPath, setDetectedFileFormat, outFormatLocked, setUsingDummyVideo, setPreviewFilePath, html5ifyAndLoadWithPreferences, setFileFormat, showNotification, showPreviewFileLoadedMessage, showNotNativelySupportedMessage, filePath]);
+  }, [storeProjectInWorkingDir, setWorking, loadEdlFile, getEdlFilePath, getLegacyEdlFilePath, enableImportChapters, ensureAccessToSourceDir, loadCutSegments, autoLoadTimecode, enableNativeHevc, ensureWritableOutDir, customOutDir, resetState, clearSegColorCounter, setCopyStreamIdsForPath, setDetectedFileFormat, outFormatLocked, setUsingDummyVideo, setPreviewFilePath, html5ifyAndLoadWithPreferences, setFileFormat, showNotification, showPreviewFileLoadedMessage, showNotNativelySupportedMessage, filePath, setSessionTabs]);
 
   const toggleLastCommands = useCallback(() => setLastCommandsVisible((val) => !val), []);
   const toggleSettings = useCallback(() => setSettingsVisible((val) => !val), []);
@@ -1985,7 +1958,7 @@ function App() {
       }
       return [...prev, newTab];
     });
-  }, [imagePath, pause, playingRef]);
+  }, [imagePath, pause, playingRef, setSessionTabs]);
 
   const copyImagePath = useCallback(async () => {
     if (imagePath == null) return;
@@ -2434,7 +2407,7 @@ function App() {
     }
 
     await refreshVaultEntries(targetDir);
-  }, [currentVaultDir, filePath, imagePath, refreshVaultEntries]);
+  }, [currentVaultDir, filePath, imagePath, refreshVaultEntries, setRecentDirs, setSessionTabs]);
 
   const refreshCurrentVault = useCallback(() => refreshVaultEntries(), [refreshVaultEntries]);
 
@@ -2523,7 +2496,7 @@ function App() {
         setWorking(undefined);
       }
     }, t('Failed to move to Recycle Bin'));
-  }, [clearSegments, confirmDialog, filePath, imagePath, refreshVaultEntries, resetState, setWorking, t, withErrorHandling]);
+  }, [clearSegments, confirmDialog, filePath, imagePath, refreshVaultEntries, resetState, setWorking, t, withErrorHandling, setSessionTabs]);
 
   // 「打开文件夹」也走同一条路：选完目录只看列表，不自动加载任何文件
   const openDirDialog = useCallback(async () => {
@@ -3272,78 +3245,12 @@ function App() {
     };
   }, [draggingRight]);
 
-  // 记住最近打开的文件夹（左栏底部的库切换菜单用）
-  useEffect(() => {
-    const dir = currentVaultDir ?? (filePath ? dirname(filePath) : undefined);
-    if (dir == null) return;
-    setRecentDirs((prev) => {
-      // 已有仓库：切换只换当前目录，绝不改变列表顺序
-      if (prev.includes(dir)) return prev;
-      // 新仓库：置顶，保留最多 8 条（满了挤掉最旧的一条）
-      const next = [dir, ...prev].slice(0, 8);
-      try {
-        localStorage.setItem('lc-recent-dirs', JSON.stringify(next));
-      } catch {
-        // 忽略存储失败
-      }
-      return next;
-    });
-  }, [currentVaultDir, filePath]);
-
-  // P1.22 记住工作区（下次启动用）：当前目录 + 当前文件；**不存整份列表**（旧版存了上千条，启动自己把自己卡住）
-  useEffect(() => {
-    try {
-      const dir = currentVaultDir ?? (filePath ? dirname(filePath) : (batchFiles[0] ? dirname(batchFiles[0].path) : undefined));
-      if (!dir && !filePath) {
-        if (hadVaultSessionRef.current) localStorage.removeItem(SESSION_KEY);
-        return;
-      }
-      hadVaultSessionRef.current = true;
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ dir, open: filePath }));
-    } catch {
-      // 忽略存储失败
-    }
-  }, [batchFiles, filePath, currentVaultDir]);
-
   // 库面板：只加入列表（不切换当前库）
   const addFolderToListOnly = useCallback(async () => {
     const { canceled, filePaths } = await showOpenDialog({ properties: ['openDirectory'], defaultPath: lastOpenedPathRef.current!, title: t('Open folder') });
     if (canceled || filePaths.length === 0) return;
-    const dir = filePaths[0]!;
-    setRecentDirs((prev) => {
-      if (prev.includes(dir)) return prev;
-      const next = [dir, ...prev].slice(0, 8);
-      try {
-        localStorage.setItem('lc-recent-dirs', JSON.stringify(next));
-      } catch {
-        // 忽略存储失败
-      }
-      return next;
-    });
-  }, [t]);
-
-  // 管理仓库：拖动排序后落盘（只改顺序，不切换当前库）
-  const reorderRecentDirs = useCallback((dirs: string[]) => {
-    setRecentDirs(dirs);
-    try {
-      localStorage.setItem('lc-recent-dirs', JSON.stringify(dirs));
-    } catch {
-      // 忽略存储失败
-    }
-  }, []);
-
-  // 管理仓库：从最近列表里移除一条（只动 localStorage 的 lc-recent-dirs，不删任何文件）
-  const removeRecentDir = useCallback((dir: string) => {
-    setRecentDirs((prev) => {
-      const next = prev.filter((d) => d !== dir);
-      try {
-        localStorage.setItem('lc-recent-dirs', JSON.stringify(next));
-      } catch {
-        // 忽略存储失败
-      }
-      return next;
-    });
-  }, []);
+    addRecentDir(filePaths[0]!);
+  }, [addRecentDir, t]);
 
   const handleCloseTab = useCallback(async (path: string) => {
     const tabIndex = sessionTabs.findIndex((tab) => tab.path === path);
@@ -3375,7 +3282,7 @@ function App() {
       if (isImagePath(neighbor.path)) openImageFile(neighbor.path, 'switch');
       else await batchOpenSingleFile(neighbor.path, 'switch');
     }
-  }, [sessionTabs, filePath, imagePath, openImageFile, closeFileWithConfirm, batchOpenSingleFile]);
+  }, [sessionTabs, filePath, imagePath, openImageFile, closeFileWithConfirm, batchOpenSingleFile, setSessionTabs]);
 
   const selectSessionTab = useCallback((path: string) => {
     if (isImagePath(path)) {
