@@ -796,7 +796,7 @@
   background-color: var(--interactive-accent-hover, var(--interactive-accent));
 }
 
-/* 完成：紧贴两个设置按钮下方，右缘与 100px 按钮对齐（顺序已即时落盘，这里只关闭） */
+/* 完成：与两个设置按钮右缘对齐；文字在紫色按钮内居中 */
 .lb .vault-manager .vault-manager-foot {
   display: flex;
   justify-content: flex-end;
@@ -806,6 +806,9 @@
 }
 
 .lb .vault-manager .vault-manager-done {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100px;
   height: 30px;
   padding: 4px 12px;
@@ -814,6 +817,7 @@
   background-color: var(--interactive-accent);
   color: var(--text-on-accent, #fff);
   font-size: 13px;
+  text-align: center;
   cursor: pointer;
 }
 

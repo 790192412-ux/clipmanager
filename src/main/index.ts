@@ -196,6 +196,10 @@ function createWindow() {
   // Need to useloadFile for special characters https://github.com/mifi/lossless-cut/issues/40
   else mainWindow.loadFile('out/renderer/index.html');
 
+  mainWindow.once('ready-to-show', () => logger.info('Window ready-to-show', { elapsedMs: Date.now() - processStartTime }));
+  mainWindow.once('show', () => logger.info('Window shown', { elapsedMs: Date.now() - processStartTime }));
+  mainWindow.webContents.once('did-finish-load', () => logger.info('Window did-finish-load', { elapsedMs: Date.now() - processStartTime }));
+
   // Open the DevTools.
   // mainWindow.webContents.openDevTools()
 
@@ -367,6 +371,10 @@ async function init() {
       if (filesToOpen.length > 0) openFiles(filesToOpen);
     });
 
+    ipcMain.on('renderer-mark', (_e, mark: { name: string, ms: number }) => {
+      logger.info('Renderer mark', mark);
+    });
+
     // Mac OS open with ClipManager
     // Emitted when the user wants to open a file with the application. The open-file event is usually emitted when the application is already open and the OS wants to reuse the application to open the file.
     app.on('open-file', (event, path) => {
@@ -397,6 +405,7 @@ async function init() {
 
     logger.info('Waiting for app to become ready');
     await readyPromise;
+    logger.info('App ready', { elapsedMs: Date.now() - processStartTime });
 
     // https://www.electronjs.org/docs/latest/tutorial/dark-mode
     // also affects what `prefers-color-scheme` reports in the renderer

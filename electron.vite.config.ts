@@ -29,9 +29,23 @@ export default defineConfig({
       sourcemap: true,
       chunkSizeWarningLimit: 3e6,
     },
+    optimizeDeps: {
+      entries: ['index.html'],
+    },
     server: {
       port: 3001,
       host: '127.0.0.1',
+      warmup: {
+        clientFiles: [
+          './src/index.tsx',
+          './src/App.tsx',
+          './src/custom/TitleBar.tsx',
+          './src/custom/MainPanelHeader.tsx',
+          './src/components/BatchFilesList.tsx',
+          './src/SegmentList.tsx',
+          './src/Timeline.tsx',
+        ],
+      },
     },
   },
 });

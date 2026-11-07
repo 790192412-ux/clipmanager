@@ -38,12 +38,12 @@ function initSwal(reducedMotion = false) {
   toast = Swal.mixin({
     ...commonSwalOptions,
     toast: true,
-    width: '50vw',
-    position: 'top',
+    width: 'auto',
+    position: 'top-end',
     showConfirmButton: false,
-    showCloseButton: true,
+    showCloseButton: false,
     timer: 5000,
-    timerProgressBar: true,
+    timerProgressBar: false,
     didOpen: (self) => {
       self.addEventListener('mouseenter', Swal.stopTimer);
       self.addEventListener('mouseleave', Swal.resumeTimer);

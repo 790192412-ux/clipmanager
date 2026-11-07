@@ -9,7 +9,6 @@ import * as Dialog from '../components/Dialog';
 import { DialogButton } from '../components/Button';
 import Select from '../components/Select';
 import TextInput from '../components/TextInput';
-import OutDirSelector from '../components/OutDirSelector';
 import { basename, dirname } from '../util/path';
 
 /* eslint-disable react-hooks/set-state-in-effect, no-continue */
@@ -178,15 +177,6 @@ function RemuxDialog({
             <div className="lb-remux-field">
               <span>{t('File name template')}</span>
               <TextInput value={fileNameTemplate} onChange={(e) => setFileNameTemplate(e.target.value)} />
-            </div>
-
-            <div className="lb-remux-field">
-              <span>{t('Working directory')}</span>
-              <OutDirSelector>
-                <button type="button" className="lb-remux-dir-btn" title={customOutDir ?? t('Same directory as input file')}>
-                  {customOutDir ?? t('Same directory as input file')}
-                </button>
-              </OutDirSelector>
             </div>
           </div>
 

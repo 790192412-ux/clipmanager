@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import LbMenu from './LbMenu';
 import type { LbMenuGroup } from './LbMenu';
 import { ClipboardIcon, FolderIcon, MoreVerticalIcon, RefreshCwIcon } from './lucide-icons';
-import { basename } from '../util/path';
 import type { ImageInfo } from './ImageViewer';
+import PathBreadcrumb from './PathBreadcrumb';
 
 function formatBytes(size: number | undefined) {
   if (size == null) return undefined;
@@ -15,8 +15,9 @@ function formatBytes(size: number | undefined) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function ImagePanelHeader({ filePath, info, size, onCopyPath, onShowInFolder, onReload }: {
+function ImagePanelHeader({ filePath, rootDir, info, size, onCopyPath, onShowInFolder, onReload }: {
   filePath: string,
+  rootDir?: string | undefined,
   info: ImageInfo | undefined,
   size: number | undefined,
   onCopyPath: () => void,
@@ -41,11 +42,16 @@ function ImagePanelHeader({ filePath, info, size, onCopyPath, onShowInFolder, on
 
   return (
     <div className="main-panel-header no-user-select">
-      <div className="main-panel-title" title={filePath}>
-        {basename(filePath)}
-        {info != null && <span className="lc-image-header-meta"> · {info.width} × {info.height}</span>}
-        {size != null && <span className="lc-image-header-meta"> · {formatBytes(size)}</span>}
-      </div>
+      <PathBreadcrumb
+        filePath={filePath}
+        rootDir={rootDir}
+        extra={(
+          <>
+            {info != null && <span className="lc-image-header-meta"> · {info.width} × {info.height}</span>}
+            {size != null && <span className="lc-image-header-meta"> · {formatBytes(size)}</span>}
+          </>
+        )}
+      />
 
       <div className="main-panel-tools">
         <button type="button" className="clickable-icon" title={t('More settings')} aria-label={t('More settings')} onClick={openMenu}>

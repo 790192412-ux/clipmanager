@@ -1,0 +1,249 @@
+/* Round 57: bring SweetAlert2 toasts/dialogs in line with Obsidian.
+   Values come from Obsidian app.css `.notice`, `.notice-container`,
+   `.modal`, `.menu`, and our Dialog.module.css. */
+
+#swal2-container-wrapper .swal2-container.swal2-top-end {
+  top: 22px;
+  right: 0;
+  left: auto;
+  padding: 10px;
+  align-items: flex-end;
+}
+
+#swal2-container-wrapper .swal2-toast {
+  width: auto !important;
+  max-width: 300px;
+  margin-bottom: 14px;
+  padding: 0.75em 1em;
+  gap: var(--size-4-2, 8px);
+  border: 0;
+  border-radius: var(--radius-m);
+  background-color: var(--background-modifier-message);
+  color: #fafafa;
+  box-shadow: 0 2px 8px var(--background-modifier-box-shadow);
+  font-size: var(--font-ui-small);
+  line-height: var(--line-height-tight);
+  overflow-wrap: anywhere;
+}
+
+#swal2-container-wrapper .swal2-toast .swal2-title,
+#swal2-container-wrapper .swal2-toast .swal2-html-container {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: var(--font-normal, 400);
+  line-height: inherit;
+  text-align: start;
+}
+
+#swal2-container-wrapper .swal2-toast .swal2-icon,
+#swal2-container-wrapper .swal2-toast .swal2-close,
+#swal2-container-wrapper .swal2-toast .swal2-timer-progress-bar {
+  display: none;
+}
+
+#swal2-container-wrapper .swal2-toast .swal2-actions {
+  margin: 0;
+  padding: 0;
+  gap: var(--size-4-3, 12px);
+}
+
+#swal2-container-wrapper .swal2-toast .swal2-confirm,
+#swal2-container-wrapper .swal2-toast .swal2-cancel {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-accent);
+  font: inherit;
+  font-weight: var(--font-medium, 500);
+  box-shadow: none;
+}
+
+#swal2-container-wrapper .swal2-toast .swal2-confirm:hover,
+#swal2-container-wrapper .swal2-toast .swal2-cancel:hover {
+  color: var(--text-accent-hover, var(--text-accent));
+  background: transparent;
+}
+
+#swal2-container-wrapper .swal2-popup {
+  padding: var(--size-4-4, 16px);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  box-shadow: var(--modal-shadow, var(--shadow-l));
+  font-family: inherit;
+}
+
+#swal2-container-wrapper .swal2-title {
+  margin: 0 0 0.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--divider-color);
+  color: var(--text-normal);
+  font-size: var(--font-ui-large, 20px);
+  font-weight: var(--font-semibold, 600);
+  line-height: var(--line-height-tight);
+  text-align: start;
+}
+
+#swal2-container-wrapper .swal2-html-container {
+  margin: 0;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  text-align: start;
+}
+
+#swal2-container-wrapper .swal2-input,
+#swal2-container-wrapper .swal2-textarea,
+#swal2-container-wrapper .swal2-select {
+  box-sizing: border-box;
+  height: var(--input-height, 30px);
+  margin: 0.5em 0;
+  padding: 0 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--input-radius, 5px);
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  box-shadow: none;
+}
+
+#swal2-container-wrapper .swal2-textarea {
+  height: auto;
+  min-height: 6em;
+  padding: 6px 10px;
+}
+
+#swal2-container-wrapper .swal2-input:focus,
+#swal2-container-wrapper .swal2-textarea:focus,
+#swal2-container-wrapper .swal2-select:focus {
+  border-color: var(--interactive-accent);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+  outline: none;
+}
+
+#swal2-container-wrapper .swal2-actions {
+  gap: 8px;
+  margin-top: 1em;
+}
+
+#swal2-container-wrapper .swal2-confirm,
+#swal2-container-wrapper .swal2-cancel {
+  height: var(--input-height, 30px);
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--input-radius, 5px);
+  font-size: var(--font-ui-small);
+}
+
+#swal2-container-wrapper .swal2-confirm {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent, #fff);
+}
+
+#swal2-container-wrapper .swal2-confirm:hover {
+  background: var(--interactive-accent-hover, var(--interactive-accent));
+}
+
+#swal2-container-wrapper .swal2-cancel {
+  background: var(--interactive-normal);
+  color: var(--text-normal);
+}
+
+#swal2-container-wrapper .swal2-cancel:hover {
+  background: var(--interactive-hover);
+}
+
+#swal2-container-wrapper .swal2-close {
+  color: var(--text-muted);
+}
+
+#swal2-container-wrapper .swal2-validation-message {
+  background: var(--background-modifier-form-field);
+  color: var(--text-normal);
+  border-radius: var(--radius-s);
+}
+
+/* Keep toast styles above the modal overrides (SweetAlert2 popup also has .swal2-toast). */
+#swal2-container-wrapper .swal2-popup.swal2-toast {
+  width: auto !important;
+  height: auto !important;
+  max-width: 300px;
+  margin-bottom: 14px;
+  padding: 0.75em 1em;
+  gap: var(--size-4-2, 8px);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--background-modifier-message);
+  color: #fafafa;
+  box-shadow: 0 2px 8px var(--background-modifier-box-shadow);
+  font-size: var(--font-ui-small);
+  line-height: var(--line-height-tight);
+}
+
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-title,
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-html-container {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  font-weight: var(--font-normal, 400);
+  line-height: inherit;
+  text-align: start;
+}
+
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-icon,
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-close,
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-timer-progress-bar {
+  display: none !important;
+}
+
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-actions {
+  margin: 0;
+  padding: 0;
+  gap: var(--size-4-3, 12px);
+}
+
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-confirm,
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-cancel {
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-accent);
+  font: inherit;
+  font-weight: var(--font-medium, 500);
+  box-shadow: none;
+}
+
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-confirm:hover,
+#swal2-container-wrapper .swal2-popup.swal2-toast .swal2-cancel:hover {
+  background: transparent;
+  color: var(--text-accent-hover, var(--text-accent));
+}
+
+#swal2-container-wrapper .swal2-radio,
+#swal2-container-wrapper .swal2-checkbox {
+  border: 0;
+  background: transparent;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+}
+
+#swal2-container-wrapper .swal2-radio label,
+#swal2-container-wrapper .swal2-checkbox label {
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+}
+
+#swal2-container-wrapper .swal2-radio input,
+#swal2-container-wrapper .swal2-checkbox input {
+  accent-color: var(--interactive-accent);
+}

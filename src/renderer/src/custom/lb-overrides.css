@@ -189,6 +189,13 @@ body.is-resizing * {
   box-shadow: inset 0 0 0 2px var(--interactive-accent);
 }
 
+/* 第 54 轮：文件夹整棵子树也是落点，高亮区域要连成一片 */
+.lb .tree-item-children.is-drop-target {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
 .lb .nav-files-container.is-drop-target {
   box-shadow: inset 0 0 0 2px var(--interactive-accent);
 }
@@ -856,6 +863,17 @@ body.is-resizing * {
     inset -1px 0 0 var(--divider-color);
 }
 
+/* 第 54 轮：页签贴底，选中页签底色直接接到主面板，去掉底部 3px 灰带 */
+.lb .titlebar .tab-bar {
+  align-self: flex-end;
+}
+
+/* 第 55 轮：右栏页签必须在窗口拖拽区之外，否则点击会变成拖窗口 */
+.lb .right-head,
+.lb .right-head .right-tab {
+  -webkit-app-region: no-drag;
+}
+
 /* 目录树截断提示（仓库超过安全阀时） */
 .lb .tree-truncated {
   padding: 8px 12px 12px;
@@ -867,23 +885,55 @@ body.is-resizing * {
 /* ===== 第 37 轮：主面板二级工具条（对齐 Obsidian 的路径/模式/⋯ 一行） ===== */
 .lb .main-panel-header {
   flex-shrink: 0;
-  height: 40px;
+  height: var(--view-header-height);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px;
-  background: var(--background-secondary);
-  border-bottom: 1px solid var(--divider-color);
+  gap: var(--view-header-gap);
+  padding: var(--view-header-padding);
+  background: var(--background-primary);
+  border-bottom: 0;
 }
 
 .lb .main-panel-title {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow: hidden;
+  padding: 2px 4px;
+  border-radius: var(--radius-s, 4px);
+  font-size: var(--view-header-title-size);
+  white-space: nowrap;
+}
+
+.lb .main-panel-title-dir-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.lb .main-panel-title-dir {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.lb .main-panel-title-sep {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+
+.lb .main-panel-title-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 65%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  color: var(--text-muted);
+  color: var(--text-normal);
 }
 
 .lb .main-panel-tools {
@@ -1096,6 +1146,28 @@ body.is-resizing * {
   background: var(--background-secondary);
 }
 
+/* 第 55 轮：未选择片段时的 I/O 草稿 */
+.lb .lb-segment-draft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-top: 1px solid var(--divider-color);
+  background: color-mix(in srgb, var(--interactive-accent) 8%, var(--background-secondary));
+  color: var(--text-normal);
+  font-size: 11px;
+}
+
+.lb .lb-segment-draft-title {
+  color: var(--text-accent);
+  font-weight: 500;
+}
+
+.lb .lb-segment-draft .clickable-icon {
+  margin-left: auto;
+}
+
 /* 第 42 轮：右侧片段行内改名 */
 .lb .lb-segment-kind {
   flex-shrink: 0;
@@ -1208,6 +1280,8 @@ body.is-resizing * {
 /* ===== P4 底栏图标统一：全部 16px，播放键 18px ===== */
 .lb .bottom-bar {
   container-type: inline-size;
+  /* 第 52 轮：截图实测播放圆下缘比左下齿轮低 13px，抬高后两者下缘齐平 */
+  padding-bottom: 13px;
 }
 
 .lb .bottom-bar-main {
@@ -1220,6 +1294,48 @@ body.is-resizing * {
 
 .lb .bottom-bar-play {
   flex-shrink: 0;
+}
+
+/* 第 54 轮：底栏图标包成 button，保证 title 悬停说明稳定出现 */
+.lb .bottom-bar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.lb .bottom-bar-button:hover {
+  color: var(--text-normal);
+}
+
+/* 第 54 轮：底栏 tooltip 走 portal，避开底栏 overflow 裁剪 */
+.bottom-bar-tooltip {
+  position: fixed;
+  z-index: 2000;
+  transform: translate(-50%, -100%);
+  padding: var(--size-4-1, 4px) var(--size-4-2, 8px);
+  border: 0;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-message);
+  color: #fafafa;
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium, 500);
+  line-height: var(--line-height-tight);
+  white-space: pre-wrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px var(--background-modifier-box-shadow);
+}
+
+/* 第 54 轮：轨道整体上移一点，和播放条拉开呼吸；播放条下缘仍对齐左栏 */
+.lb .timeline-root {
+  margin-bottom: 6px;
 }
 
 .lb .bottom-bar svg {
@@ -1342,21 +1458,6 @@ body.is-resizing * {
 .lb .lb-remux-form input {
   width: 100%;
   box-sizing: border-box;
-}
-
-.lb .lb-remux-dir-btn {
-  height: 30px;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 0 8px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: 5px;
-  background: var(--background-primary);
-  color: var(--text-normal);
-  font-size: 12px;
-  cursor: pointer;
 }
 
 .lb .lb-remux-file-list {
@@ -1574,7 +1675,6 @@ body.is-resizing * {
   flex: 1 1 auto;
 }
 
-.lb .lb-export-remux-btn,
 .lb .lb-export-cancel {
   height: 32px;
   padding: 0 12px;
@@ -1590,14 +1690,8 @@ body.is-resizing * {
   font-size: 12px;
 }
 
-.lb .lb-export-remux-btn:hover,
 .lb .lb-export-cancel:hover {
   background: var(--background-modifier-hover);
-}
-
-.lb .lb-export-remux-btn {
-  border-color: color-mix(in oklch, var(--interactive-accent) 40%, var(--background-modifier-border));
-  color: var(--text-accent);
 }
 
 /* ===== 第 40 轮：图片查看器 ===== */
@@ -1684,6 +1778,31 @@ body.is-resizing * {
 .lb .lc-image-info {
   justify-content: flex-start;
   padding-top: 28px;
+}
+
+/* 第 55 轮：视频详情页 */
+.lb .lc-media-info {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 14px 24px;
+  text-align: left;
+}
+
+.lb .lc-media-info-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--text-normal);
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lb .lc-media-info-head svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
 }
 
 .lb .lc-image-info-list {
@@ -1792,4 +1911,63 @@ body.is-resizing * {
   white-space: nowrap;
   pointer-events: none;
   transform: translateX(-50%);
+}
+
+/* 第 57 轮：LbMenu 二级子菜单 */
+.lb .menu.has-submenu {
+  overflow: visible;
+}
+
+.lb .menu.lb-submenu {
+  position: absolute;
+  max-height: 100%;
+}
+
+.lb .menu-item-submenu-arrow {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--text-muted);
+}
+
+/* 第 57 轮：原生 title → Obsidian .tooltip（app.css 真值） */
+.lb-tooltip {
+  position: fixed;
+  z-index: var(--layer-tooltip, 70);
+  max-width: 300px;
+  padding: var(--size-4-1, 4px) var(--size-4-2, 8px);
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-message);
+  color: #fafafa;
+  box-shadow: 0 2px 8px var(--background-modifier-box-shadow);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium, 500);
+  line-height: var(--line-height-tight);
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.lb-tooltip.is-top::after,
+.lb-tooltip.is-bottom::after {
+  position: absolute;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin-left: -5px;
+  border-right: 5px solid transparent;
+  border-left: 5px solid transparent;
+  content: '';
+}
+
+.lb-tooltip.is-top::after {
+  top: 100%;
+  border-top: 5px solid var(--background-modifier-message);
+}
+
+.lb-tooltip.is-bottom::after {
+  bottom: 100%;
+  border-bottom: 5px solid var(--background-modifier-message);
 }

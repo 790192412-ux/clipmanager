@@ -2,8 +2,8 @@ import type { DragEventHandler, MouseEvent as ReactMouseEvent, ReactNode } from 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
-import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragOverlay, useDraggable, useDroppable } from '@dnd-kit/core';
+import type { CollisionDetection, DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import { DndContext, pointerWithin, PointerSensor, useSensor, useSensors, DragOverlay, useDraggable, useDroppable } from '@dnd-kit/core';
 import {
   ArrowUpNarrowWideIcon, ArrowUpRightIcon, ChevronDownIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, CircleHelpIcon,
   ClipboardIcon, CombineIcon, Edit3Icon, FileVideoIcon, FilesIcon, FolderPlusIcon, GalleryVerticalIcon, RefreshCwIcon, SearchIcon,
@@ -20,7 +20,7 @@ import { OpenVaultIcon } from '../custom/ObsidianIcons';
 import { darkModeTransition } from '../colors';
 import type { BatchFile as BatchFileType } from '../types';
 import useUserSettings from '../hooks/useUserSettings';
-import { basename, dirname } from '../util/path';
+import { basename, dirname, getCommonDir } from '../util/path';
 import {
   copyEntryPath, createUniqueFolder, isSameOrInsidePath, moveEntry, remapEntryPath, renameEntry, showEntryInFolder,
   validateEntryName,
@@ -36,19 +36,6 @@ import type { VaultMutation } from '../custom/vaultFs';
 // P1.16：真正嵌套的目录树（类名/结构全部对齐 Obsidian）
 //   .tree-item.nav-folder > .tree-item-self.nav-folder-title + .tree-item-children（导轨线在 children 上）
 interface DirNode { name: string, path: string, dirs: Map<string, DirNode>, files: BatchFileType[] }
-
-// 计算所有路径的公共目录前缀（用来把「相对子目录」算出来做分组）
-function getCommonDir(paths: string[]) {
-  if (paths.length === 0) return '';
-  const dirs = paths.map((p) => dirname(p).split(/[\\/]/u));
-  const first = dirs[0]!;
-  const common: string[] = [];
-  for (const [i, seg] of first.entries()) {
-    if (dirs.every((d) => d[i] === seg)) common.push(seg);
-    else break;
-  }
-  return common.join('\\');
-}
 
 const expandedStorageKey = (dir: string) => `lc-tree-expanded:${dir}`;
 function readExpanded(dir: string): string[] {
@@ -70,19 +57,71 @@ interface TreeMenuState {
 
 interface EditingState { path: string, name: string, isDirectory: boolean }
 
-function VaultFolderRow({ node, fileCount, isExpanded, isEditing, isFocused, onToggle, onContextMenu, onSubmitRename, onCancelRename }: {
+function FolderChildrenDrop({ path, depth, children }: {
+  path: string,
+  depth: number,
+  children: ReactNode,
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `folder-area:${path}`,
+    data: { type: 'folder-target', path, depth, area: true },
+  });
+  const setRef = useCallback((element: HTMLDivElement | null) => {
+    setNodeRef(element);
+  }, [setNodeRef]);
+  return (
+    <div ref={setRef} className={`tree-item-children${isOver ? ' is-drop-target' : ''}`}>
+      {children}
+    </div>
+  );
+}
+
+function FilesDropContainer({ activeDir, onContainerRef, onContextMenu, children }: {
+  activeDir: string | undefined,
+  onContainerRef: (element: HTMLDivElement | null) => void,
+  onContextMenu: (event: ReactMouseEvent<HTMLDivElement>) => void,
+  children: ReactNode,
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: 'folder-target:root',
+    data: { type: 'folder-target', path: activeDir ?? '', depth: -1 },
+  });
+  const setRef = useCallback((element: HTMLDivElement | null) => {
+    onContainerRef(element);
+    setNodeRef(element);
+  }, [onContainerRef, setNodeRef]);
+  return (
+    <div
+      className={`nav-files-container${isOver ? ' is-drop-target' : ''}`}
+      ref={setRef}
+      onContextMenu={onContextMenu}
+    >
+      {children}
+    </div>
+  );
+}
+
+function VaultFolderRow({ node, fileCount, depth, isExpanded, isEditing, isFocused, onToggle, onHoverExpand, onContextMenu, onSubmitRename, onCancelRename }: {
   node: DirNode,
   fileCount: number,
+  depth: number,
   isExpanded: boolean,
   isEditing: boolean,
   isFocused: boolean,
   onToggle: () => void,
+  onHoverExpand: () => void,
   onContextMenu: (event: ReactMouseEvent<HTMLDivElement>) => void,
   onSubmitRename: (value: string) => Promise<boolean> | boolean,
   onCancelRename: () => void,
 }) {
   const draggable = useDraggable({ id: `folder:${node.path}`, data: { type: 'folder', path: node.path, name: node.name } });
-  const droppable = useDroppable({ id: `folder-target:${node.path}`, data: { type: 'folder-target', path: node.path } });
+  const droppable = useDroppable({ id: `folder-target:${node.path}`, data: { type: 'folder-target', path: node.path, depth } });
+
+  useEffect(() => {
+    if (!droppable.isOver || isExpanded || isEditing) return undefined;
+    const timer = window.setTimeout(onHoverExpand, 2000);
+    return () => window.clearTimeout(timer);
+  }, [droppable.isOver, isEditing, isExpanded, onHoverExpand]);
 
   const setRef = useCallback((element: HTMLDivElement | null) => {
     draggable.setNodeRef(element);
@@ -107,6 +146,8 @@ function VaultFolderRow({ node, fileCount, isExpanded, isEditing, isFocused, onT
       {...(!isEditing ? draggable.listeners : {})}
       ref={setRef}
       className={className}
+      data-tree-path={node.path}
+      data-tree-kind="folder"
       style={{ opacity: draggable.isDragging ? 0.4 : undefined }}
       onClick={() => { if (!isEditing) onToggle(); }}
       onContextMenu={onContextMenu}
@@ -172,6 +213,9 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
   const [menuAt, setMenuAt] = useState<{ x: number, y: number } | null>(null);
   const [managerOpen, setManagerOpen] = useState(startManagerOpen);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const setBodyRef = useCallback((element: HTMLDivElement | null) => {
+    bodyRef.current = element;
+  }, []);
   const currentDirPath = activeDir;
   // 每个仓库单独记展开状态；没有记录时全部折叠（与 Obsidian 新仓库默认一致）
   const expanded = useMemo(
@@ -197,6 +241,7 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
   const [treeMenu, setTreeMenu] = useState<TreeMenuState>();
   const [editing, setEditing] = useState<EditingState>();
   const [focusedFolderPath, setFocusedFolderPath] = useState<string>();
+  const [focusedFilePath, setFocusedFilePath] = useState<string>();
   const [selectionAnchor, setSelectionAnchor] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const noticeTimerRef = useRef<number>();
@@ -241,6 +286,8 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
       if (current.isDirectory) {
         updateExpanded(expanded.map((p) => remapEntryPath(p, current.path, newPath, true) ?? p));
         setFocusedFolderPath(newPath);
+      } else {
+        setFocusedFilePath((prev) => (prev == null ? prev : remapEntryPath(prev, current.path, newPath, false)));
       }
       setEditing(undefined);
       return true;
@@ -269,7 +316,7 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
 
   const moveInto = useCallback(async (sourcePath: string, targetDir: string, isDirectory: boolean) => {
     const normalizedTarget = targetDir.replaceAll('/', '\\').replace(/\\+$/u, '');
-    if (isSameOrInsidePath(sourcePath, normalizedTarget)) {
+    if (isDirectory && isSameOrInsidePath(sourcePath, normalizedTarget)) {
       showNotice(t('Cannot move a folder into itself'));
       return;
     }
@@ -279,8 +326,9 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
       if (newPath == null) return;
       await onVaultMutation({ kind: 'move', oldPath: sourcePath, newPath, isDirectory });
       const remapped = expanded.map((p) => remapEntryPath(p, sourcePath, newPath, isDirectory) ?? p);
-      updateExpanded([...new Set([...remapped, normalizedTarget])]);
+      updateExpanded([...new Set(remapped)]);
       setFocusedFolderPath((prev) => (prev == null ? prev : remapEntryPath(prev, sourcePath, newPath, isDirectory)));
+      setFocusedFilePath((prev) => (prev == null ? prev : remapEntryPath(prev, sourcePath, newPath, isDirectory)));
     } catch (error) {
       showNotice(describeError(error));
     }
@@ -290,7 +338,14 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
     event.preventDefault();
     event.stopPropagation();
     setActivePane('files');
-    if (kind === 'file' && !selectedBatchFiles.includes(path)) onSelectedBatchFilesChange([path]);
+    if (kind === 'file') {
+      setFocusedFolderPath(undefined);
+      setFocusedFilePath(path);
+      if (!selectedBatchFiles.includes(path)) onSelectedBatchFilesChange([path]);
+    } else if (kind === 'folder') {
+      setFocusedFilePath(undefined);
+      setFocusedFolderPath(path);
+    }
     setTreeMenu({ x: event.clientX, y: event.clientY, kind, path, isDirectory });
   }, [onSelectedBatchFilesChange, selectedBatchFiles]);
 
@@ -306,14 +361,14 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
         startRename(focusedFolderPath, true);
         return;
       }
-      const target = selectedBatchFiles[0] ?? filePath;
+      const target = focusedFilePath ?? selectedBatchFiles[0] ?? filePath;
       if (!target || target === activeDir) return;
       event.preventDefault();
       startRename(target, false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeDir, editing, filePath, focusedFolderPath, selectedBatchFiles, startRename]);
+  }, [activeDir, editing, filePath, focusedFilePath, focusedFolderPath, selectedBatchFiles, startRename]);
 
   // 顶栏的搜索图标通过 CustomEvent 叫开/关过滤框（与 LocalBase 的 lb:search-focus 同一套做法）
   useEffect(() => {
@@ -410,20 +465,29 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
 
   const isEmpty = tree.files.length === 0 && tree.dirs.size === 0;
 
-  // 与树渲染顺序一致（先子目录、后本层文件），供 Shift 连选用
-  const flatFilePaths = useMemo(() => {
-    const out: string[] = [];
+  // 与树渲染顺序一致：文件夹行 → 展开的子行 → 本层文件，供 ↑↓ 与 Shift 连选
+  const flatRows = useMemo(() => {
+    const out: { type: 'folder' | 'file', path: string }[] = [];
     const walk = (node: DirNode) => {
-      for (const child of node.dirs.values()) walk(child);
-      for (const file of node.files) out.push(file.path);
+      for (const child of node.dirs.values()) {
+        out.push({ type: 'folder', path: child.path });
+        if (expanded.includes(child.path)) walk(child);
+      }
+      for (const file of node.files) out.push({ type: 'file', path: file.path });
     };
     walk(tree);
     return out;
-  }, [tree]);
+  }, [expanded, tree]);
+
+  const flatFilePaths = useMemo(
+    () => flatRows.flatMap((row) => (row.type === 'file' ? [row.path] : [])),
+    [flatRows],
+  );
 
   const handleFileSelect = useCallback((path: string, event: ReactMouseEvent<HTMLDivElement>) => {
     setActivePane('files');
     setFocusedFolderPath(undefined);
+    setFocusedFilePath(path);
     const additive = event.ctrlKey || event.metaKey;
 
     if (event.shiftKey && selectionAnchor != null) {
@@ -451,6 +515,69 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
     setSelectionAnchor(path);
   }, [flatFilePaths, onSelectedBatchFilesChange, selectedBatchFiles, selectionAnchor]);
 
+  const scrollTreePathIntoView = useCallback((targetPath: string) => {
+    window.requestAnimationFrame(() => {
+      const element = bodyRef.current?.querySelector(`[data-tree-path="${CSS.escape(targetPath)}"]`);
+      if (element instanceof HTMLElement) element.scrollIntoView({ block: 'nearest' });
+    });
+  }, []);
+
+  // 左栏获得焦点时用 ↑/↓ 走树；Shift 只对文件连选，文件夹仍可聚焦后 F2 改名
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (editing || getActivePane() !== 'files') return;
+      if (document.querySelector('.lb-settings, .lb-file-picker, .modal-container, [role="dialog"]')) return;
+      const element = document.activeElement;
+      if (element instanceof HTMLElement && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.isContentEditable)) return;
+
+      const rows = event.shiftKey ? flatFilePaths.map((path) => ({ type: 'file' as const, path })) : flatRows;
+      if (rows.length === 0) return;
+
+      const currentPath = event.shiftKey
+        ? (focusedFilePath ?? selectionAnchor ?? selectedBatchFiles[0] ?? filePath)
+        : (focusedFolderPath ?? focusedFilePath ?? selectionAnchor ?? selectedBatchFiles[0] ?? filePath);
+      const currentIndex = currentPath != null ? rows.findIndex((row) => row.path === currentPath) : -1;
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = currentIndex === -1
+        ? (direction > 0 ? 0 : rows.length - 1)
+        : Math.max(0, Math.min(rows.length - 1, currentIndex + direction));
+      const next = rows[nextIndex];
+      if (next == null) return;
+
+      if (event.shiftKey) {
+        const anchor = selectionAnchor ?? focusedFilePath ?? selectedBatchFiles[0] ?? next.path;
+        const startIndex = flatFilePaths.indexOf(anchor);
+        const endIndex = flatFilePaths.indexOf(next.path);
+        if (startIndex !== -1 && endIndex !== -1) {
+          const [start, end] = startIndex <= endIndex ? [startIndex, endIndex] : [endIndex, startIndex];
+          onSelectedBatchFilesChange(flatFilePaths.slice(start, end + 1));
+        } else {
+          onSelectedBatchFilesChange([next.path]);
+        }
+        setFocusedFolderPath(undefined);
+        setFocusedFilePath(next.path);
+      } else if (next.type === 'folder') {
+        setFocusedFolderPath(next.path);
+        setFocusedFilePath(undefined);
+        setSelectionAnchor(undefined);
+        onSelectedBatchFilesChange([]);
+      } else {
+        setFocusedFolderPath(undefined);
+        setFocusedFilePath(next.path);
+        setSelectionAnchor(next.path);
+        onSelectedBatchFilesChange([next.path]);
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+      scrollTreePathIntoView(next.path);
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [editing, filePath, flatFilePaths, flatRows, focusedFilePath, focusedFolderPath, onSelectedBatchFilesChange, scrollTreePathIntoView, selectedBatchFiles, selectionAnchor]);
+
   // 点树空白处清空选择（用原生监听，避免把容器做成可交互元素）
   useEffect(() => {
     const element = bodyRef.current;
@@ -461,6 +588,7 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
       onSelectedBatchFilesChange([]);
       setSelectionAnchor(undefined);
       setFocusedFolderPath(undefined);
+      setFocusedFilePath(undefined);
     };
     element.addEventListener('click', onClick);
     return () => element.removeEventListener('click', onClick);
@@ -470,21 +598,25 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
 
   const [draggingItem, setDraggingItem] = useState<{ type: 'file' | 'folder', path: string, name: string }>();
 
-  const { setNodeRef: setRootDropRef, isOver: isRootOver } = useDroppable({
-    id: 'folder-target:root',
-    data: { type: 'folder-target', path: activeDir ?? '' },
-  });
-
-  const setFilesContainerRef = useCallback((element: HTMLDivElement | null) => {
-    bodyRef.current = element;
-    setRootDropRef(element);
-  }, [setRootDropRef]);
-
   const sensors = useSensors(useSensor(PointerSensor, {
     activationConstraint: {
       distance: 10,
     },
   }));
+
+  // 文件夹行 / 子树区域优先于根容器；嵌套时取更深的一层
+  const collisionDetection = useCallback<CollisionDetection>((args) => {
+    const collisions = pointerWithin(args);
+    const folderCollisions = collisions.filter(({ data }) => {
+      const droppableData = data?.droppableContainer.data.current as { type?: string } | undefined;
+      return droppableData?.type === 'folder-target';
+    });
+    return [...folderCollisions].sort((a, b) => {
+      const aDepth = (a.data?.droppableContainer.data.current as { depth?: number } | undefined)?.depth ?? -1;
+      const bDepth = (b.data?.droppableContainer.data.current as { depth?: number } | undefined)?.depth ?? -1;
+      return bDepth - aDepth;
+    });
+  }, []);
 
   const handleDragStart = (event: DragStartEvent) => {
     const data = event.active.data.current as { type?: string, path?: string } | undefined;
@@ -513,8 +645,6 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
     }
   };
 
-
-  const selectedMediaPaths = useMemo(() => selectedBatchFiles.filter((path) => !isImagePath(path)), [selectedBatchFiles]);
 
   const toggleDir = useCallback((dir: string) => {
     const next = expanded.includes(dir) ? expanded.filter((d) => d !== dir) : [...expanded, dir];
@@ -546,7 +676,7 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
           hint: dir,
           checked: dir === currentDirPath,
           hideIconSlot: true,
-          onSelect: () => { setFocusedFolderPath(undefined); onSwitchVault(dir); },
+          onSelect: () => { setFocusedFolderPath(undefined); setFocusedFilePath(undefined); onSwitchVault(dir); },
         })),
       },
       {
@@ -639,7 +769,7 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
   }, [draggingItem]);
 
   // 递归渲染：缩进与导轨线全由 .tree-item-children 叠出来，行本身不再算 padding
-  const renderNode = (node: DirNode): ReactNode => (
+  const renderNode = (node: DirNode, depth = 0): ReactNode => (
     <>
       {[...node.dirs.values()].map((child) => {
         const isExpanded = expanded.includes(child.path);
@@ -649,15 +779,26 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
             <VaultFolderRow
               node={child}
               fileCount={countFiles(child)}
+              depth={depth}
               isExpanded={isExpanded}
               isEditing={editing?.path === child.path}
               isFocused={focusedFolderPath === child.path}
-              onToggle={() => { setActivePane('files'); setFocusedFolderPath(child.path); toggleDir(child.path); }}
+              onToggle={() => {
+                setActivePane('files');
+                setFocusedFolderPath(child.path);
+                setFocusedFilePath(undefined);
+                toggleDir(child.path);
+              }}
+              onHoverExpand={() => toggleDir(child.path)}
               onContextMenu={(event) => openTreeMenu(event, 'folder', child.path, true)}
               onSubmitRename={commitRename}
               onCancelRename={cancelRename}
             />
-            {!isCollapsed && <div className="tree-item-children">{renderNode(child)}</div>}
+            {!isCollapsed && (
+              <FolderChildrenDrop path={child.path} depth={depth}>
+                {renderNode(child, depth + 1)}
+              </FolderChildrenDrop>
+            )}
           </div>
         );
       })}
@@ -697,9 +838,10 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
           <button
             type="button"
             className="clickable-icon"
-            title={`${t('Preview convert (player compatibility)')}…`}
-            disabled={selectedMediaPaths.length === 0}
-            onClick={() => onConvertFiles(selectedMediaPaths)}
+            title={t('Refresh')}
+            aria-label={t('Refresh')}
+            disabled={!activeDir}
+            onClick={() => { onRefreshVault().catch(() => undefined); }}
           >
             <RefreshCwIcon size={16} />
           </button>
@@ -736,10 +878,10 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
         )}
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} onDragStart={handleDragStart}>
-        <div
-          className={`nav-files-container${isRootOver ? ' is-drop-target' : ''}`}
-          ref={setFilesContainerRef}
+      <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragEnd={handleDragEnd} onDragStart={handleDragStart}>
+        <FilesDropContainer
+          activeDir={activeDir}
+          onContainerRef={setBodyRef}
           onContextMenu={(event) => {
             if (event.defaultPrevented) return;
             openTreeMenu(event, 'root', activeDir ?? '', true);
@@ -747,7 +889,7 @@ function BatchFilesList({ selectedBatchFiles, filePath, width, batchFiles, setBa
         >
           {!isEmpty && renderNode(tree)}
           {vaultTruncated && <div className="tree-truncated">{t('Folder is too large; showing a partial list')}</div>}
-        </div>
+        </FilesDropContainer>
 
         <DragOverlay>
           {dragPreview}

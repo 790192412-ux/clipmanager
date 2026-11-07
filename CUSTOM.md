@@ -36,6 +36,12 @@
 | 10 | 更名 ClipManager + 新图标 | `src/common/brand.ts`、`icon.svg`、`package.json` | 从“LosslessCut 定制”转为素材管理器 |
 | 11 | 新工程格式 | `edlStore.ts`、`useSegmentsAutoSave.ts` | `.cmproj` / `.clipmanager` |
 | 12 | 用户数据迁移 | `configStore.ts` | 旧设置/最近素材库/标签页不丢 |
+| 13 | 页头面包屑 / 轨道顺序 / 底栏对齐 / 导出设置模式 / 工作目录收口 | `custom/PathBreadcrumb.tsx`、`MainPanelHeader.tsx`、`Timeline.tsx`、`ExportConfirm.tsx`、`Settings.tsx` | 细节打磨；导出格式与工作目录一次设置长期沿用 |
+| 14 | 关键帧跳转缓存修复 + 无关键帧回退 1 秒 | `hooks/useKeyframes.ts`、`App.tsx`、`util/constants.ts` | 旧缓存导致 seek 后大跳；现在只信当前窗口，找不到关键帧按 1 秒走 |
+| 15 | 左栏区域拖拽/键盘 + 右栏合并 + 撤销 + 中间视觉 | `BatchFilesList.tsx`、`SegmentList.tsx`、`useSegments.tsx`、`lb-overrides.css` | 文件夹整棵子树可落、悬停展开；↑↓/Shift 连选；移除类可撤销 |
+| 16 | 右栏操作/详情两页 + 选择模型 + I/O 草稿 | `custom/RightPanelHeader.tsx`、`RightPanelPlaceholder.tsx`、`App.tsx`、`SegmentList.tsx`、`useSegments.tsx` | 视频补详情页；默认不选中；无选中时 I/O 先记草稿（可先 O） |
+| 17 | 启动与包体瘦身 | `package.json`、`electron.vite.config.ts`、`src/main/index.ts`、`src/renderer/src/{index,App}.tsx`、`_tools/bench-start.ps1` | asar 437→25 MB；dist 0.94→0.53 GB；启动分段打点；dev 热启动 3.7s |
+| 18 | 标记草稿 + 左栏/拖拽 + 旧件统一 | `App.tsx`、`Timeline.tsx`、`SegmentList.tsx`、`useSegments.tsx`、`BatchFilesList.tsx`、`custom/LbMenu.tsx`、`TitleTooltip.tsx`、`swal-overrides.css` | I/O 首点可见、Esc 连续标记、刷新按钮、`.mp4`、拖拽 2s/空白回根、Obsidian Toast/菜单/选择框/tooltip |
 
 ## 维护约定
 

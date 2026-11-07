@@ -28,9 +28,32 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
   const { t } = useTranslation();
 
   const readingKeyframesPromise = useRef<Promise<unknown>>(undefined);
+  const readRangesRef = useRef<{ from: number, to: number }[]>([]);
   const [neighbouringKeyFramesMap, setNeighbouringKeyFrames] = useState<Record<string, Frame>>({});
 
   const neighbouringKeyFrames = useMemo(() => Object.values(neighbouringKeyFramesMap), [neighbouringKeyFramesMap]);
+
+  const addReadRange = useCallback((time: number) => {
+    const range = {
+      from: Math.max(time - ffmpegExtractWindow / 2, 0),
+      to: time + ffmpegExtractWindow / 2,
+    };
+    const sorted = [...readRangesRef.current, range].sort((a, b) => a.from - b.from);
+    const merged: { from: number, to: number }[] = [];
+    for (const item of sorted) {
+      const last = merged.at(-1);
+      if (last != null && item.from <= last.to) {
+        last.to = Math.max(last.to, item.to);
+      } else {
+        merged.push({ ...item });
+      }
+    }
+    readRangesRef.current = merged;
+  }, [ffmpegExtractWindow]);
+
+  const hasKeyframeRangeAround = useCallback((time: number) => (
+    readRangesRef.current.some(({ from, to }) => time >= from && time <= to)
+  ), []);
 
   const keyframeByNumber = useMemo(() => {
     const map: Record<number, Frame> = {};
@@ -47,6 +70,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
   const readKeyframesAround = useCallback(async (time: number) => {
     if (!filePath || !videoStream) return [];
     const frames = await readFramesAroundTime({ filePath, aroundTime: time, streamIndex: videoStream.index, window: ffmpegExtractWindow });
+    addReadRange(time);
     const newKeyFrames = frames.filter((frame) => frame.keyframe);
     setNeighbouringKeyFrames((existingKeyFramesMap) => {
       let existingFrames = Object.values(existingKeyFramesMap);
@@ -59,10 +83,13 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
       };
     });
     return newKeyFrames;
-  }, [ffmpegExtractWindow, filePath, maxKeyframes, videoStream]);
+  }, [addReadRange, ffmpegExtractWindow, filePath, maxKeyframes, videoStream]);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => setNeighbouringKeyFrames({}), [filePath, videoStream]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNeighbouringKeyFrames({});
+    readRangesRef.current = [];
+  }, [filePath, videoStream]);
 
   useDebounceOld(() => {
     let aborted = false;
@@ -78,6 +105,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
         readingKeyframesPromise.current = promise;
         const newFrames = await promise;
         if (aborted) return;
+        addReadRange(commandedTime);
         const newKeyFrames = newFrames.filter((frame) => frame.keyframe);
         // console.log(newFrames);
         setNeighbouringKeyFrames((existingKeyFramesMap) => {
@@ -101,7 +129,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
       aborted = true;
     };
     // NOTE: you have to manually pass dependencies here, eslint doesn't recognize it
-  }, 500, [keyframesEnabled, filePath, commandedTime, videoStream, ffmpegExtractWindow, maxKeyframes]);
+  }, 500, [keyframesEnabled, filePath, commandedTime, videoStream, ffmpegExtractWindow, maxKeyframes, addReadRange]);
 
   const readAllKeyframes = useCallback(async () => {
     const { start, end } = currentCutSegOrWholeTimeline;
@@ -112,6 +140,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
       const newFrames = await readFrames({ filePath, from: start, to: end, streamIndex: videoStream.index });
       const newKeyFrames = newFrames.filter((frame) => frame.keyframe);
       setNeighbouringKeyFrames(toObj(newKeyFrames));
+      readRangesRef.current = [{ from: start, to: end }];
       setMaxKeyframes(newKeyFrames.length);
     } catch (err) {
       handleError({ err });
@@ -122,7 +151,7 @@ function useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream, 
 
 
   return {
-    neighbouringKeyFrames, findNearestKeyFrameTime, keyframeByNumber, readAllKeyframes, readKeyframesAround,
+    neighbouringKeyFrames, findNearestKeyFrameTime, keyframeByNumber, readAllKeyframes, readKeyframesAround, hasKeyframeRangeAround,
   };
 }
 

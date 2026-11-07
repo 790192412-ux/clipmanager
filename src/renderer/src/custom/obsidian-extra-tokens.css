@@ -52,4 +52,7 @@
   --menu-padding: var(--size-2-3);
   --layer-menu: 65;
   --layer-modal: 60;
+  --layer-notice: 60;
+  --layer-tooltip: 70;
+  --background-modifier-message: color-mix(in oklch, black 90%, transparent);
 }

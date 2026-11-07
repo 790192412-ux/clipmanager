@@ -12,7 +12,6 @@ import { CSS } from '@dnd-kit/utilities';
 import invariant from 'tiny-invariant';
 import prettyBytes from 'pretty-bytes';
 
-import useContextMenu from './hooks/useContextMenu';
 import useUserSettings from './hooks/useUserSettings';
 import useActionTitle from './hooks/useActionTitle';
 import {
@@ -25,16 +24,19 @@ import {
   SaveIcon,
   ScissorsIcon,
   TagIcon,
+  XIcon,
 } from './custom/lucide-icons';
 import { saveColor, darkModeTransition } from './colors';
 import { useSegColors } from './contexts';
 import { getSegmentTags } from './segments';
 import TagEditor, { cancelTagEditOnEscape } from './components/TagEditor';
 import InlineRename from './custom/InlineRename';
+import LbMenu from './custom/LbMenu';
+import type { LbMenuGroup } from './custom/LbMenu';
 import SegmentTimeField from './custom/SegmentTimeField';
 import SetCutpointButton from './components/SetCutpointButton';
 import { getActivePane, setActivePane } from './custom/activePane';
-import type { ContextMenuTemplate, DefiniteSegmentBase, FormatTimecode, GetFrameCount, InverseCutSegment, SegmentBase, SegmentTags, StateSegment } from './types';
+import type { DefiniteSegmentBase, FormatTimecode, GetFrameCount, InverseCutSegment, SegmentBase, SegmentTags, SegmentToExport, StateSegment } from './types';
 import type { UseSegments } from './hooks/useSegments';
 import * as Dialog from './components/Dialog';
 import { DialogButton } from './components/Button';
@@ -53,8 +55,8 @@ const Segment = memo(({
   getFrameCount,
   updateSegOrder,
   onClick,
-  onRemovePress,
-  onRemoveSelected,
+  onRemoveWholeWithUndo,
+  onQuickExport,
   onReorderPress,
   onStartRename,
   onStartBatchRename,
@@ -65,6 +67,7 @@ const Segment = memo(({
   isEditing,
   isRenameSelected,
   selected,
+  hasSelection,
   onSelectSingleSegment,
   onToggleSegmentSelected,
   onDeselectAllSegments,
@@ -93,8 +96,8 @@ const Segment = memo(({
   getFrameCount: GetFrameCount,
   updateSegOrder: UseSegments['updateSegOrder'],
   onClick: (i: number, event: ReactMouseEvent) => void,
-  onRemovePress: UseSegments['removeSegment'],
-  onRemoveSelected: UseSegments['removeSelectedSegments'],
+  onRemoveWholeWithUndo: () => void,
+  onQuickExport: () => void,
   onReorderPress: (i: number) => Promise<void>,
   onStartRename: () => void,
   onStartBatchRename: () => void,
@@ -105,6 +108,7 @@ const Segment = memo(({
   isEditing: boolean,
   isRenameSelected: boolean,
   selected: boolean | undefined,
+  hasSelection: boolean,
   onSelectSingleSegment: UseSegments['selectOnlySegment'],
   onToggleSegmentSelected: UseSegments['toggleSegmentSelected'],
   onDeselectAllSegments: UseSegments['deselectAllSegments'],
@@ -129,53 +133,70 @@ const Segment = memo(({
 
   const ref = useRef<HTMLDivElement | null>(null);
 
-  const contextMenuTemplate = useMemo<ContextMenuTemplate>(() => {
+  const [menuAt, setMenuAt] = useState<{ x: number, y: number }>();
+
+  const menuGroups = useMemo<LbMenuGroup[]>(() => {
     if (invertCutSegments) return [];
 
     const updateOrder = (dir: number) => updateSegOrder(index, index + dir);
+    const item = (label: string, onSelect: () => void) => ({ label, onSelect, hideIconSlot: true });
+
+    const moreGroups: LbMenuGroup[] = [
+      {
+        items: [
+          item(t('Add segment'), addSegment),
+          item(t('Select all segments'), () => onSelectAllSegments()),
+          item(t('Deselect all segments'), () => onDeselectAllSegments()),
+          item(t('Select all markers'), () => onSelectAllMarkers()),
+          item(t('Invert selected segments'), () => onInvertSelectedSegments()),
+        ],
+      },
+      {
+        items: [
+          item(t('Select segments by label'), () => onSelectSegmentsByLabel()),
+          item(t('Select segments by expression'), () => onSelectSegmentsByExpr()),
+          item(t('Edit segments by expression'), () => onMutateSegmentsByExpr()),
+        ],
+      },
+      {
+        items: [
+          item(t('Label selected segments'), onStartBatchRename),
+          item(t('Change segment order'), () => onReorderPress(index)),
+          item(t('Increase segment order'), () => updateOrder(1)),
+          item(t('Decrease segment order'), () => updateOrder(-1)),
+          item(t('Extract frames from selected segments as image files'), onExtractSelectedSegmentsFramesAsImages),
+        ],
+      },
+    ];
 
     return [
-      { label: t('Jump to start time'), click: () => jumpSegStart(index) },
-      { label: t('Jump to end time'), click: () => jumpSegEnd(index) },
-
-      { type: 'separator' },
-
-      { label: t('Add segment'), click: addSegment },
-      { label: t('Label segment'), click: onStartRename },
-      { label: t('Remove segment'), click: () => onRemovePress(index) },
-      { label: t('Duplicate segment'), click: () => onDuplicateSegmentClick(seg) },
-
-      { type: 'separator' },
-
-      { label: t('Select only this segment'), click: () => onSelectSingleSegment(seg) },
-      { label: t('Select all segments'), click: () => onSelectAllSegments() },
-      { label: t('Deselect all segments'), click: () => onDeselectAllSegments() },
-      { label: t('Select all markers'), click: () => onSelectAllMarkers() },
-      { label: t('Select segments by label'), click: () => onSelectSegmentsByLabel() },
-      { label: t('Select segments by expression'), click: () => onSelectSegmentsByExpr() },
-      { label: t('Invert selected segments'), click: () => onInvertSelectedSegments() },
-
-      { type: 'separator' },
-
-      { label: t('Label selected segments'), click: onStartBatchRename },
-      { label: t('Edit segments by expression'), click: () => onMutateSegmentsByExpr() },
-      { label: t('Extract frames from selected segments as image files'), click: onExtractSelectedSegmentsFramesAsImages },
-      { label: t('Remove selected segments'), click: onRemoveSelected },
-
-      { type: 'separator' },
-
-      { label: t('Change segment order'), click: () => onReorderPress(index) },
-      { label: t('Increase segment order'), click: () => updateOrder(1) },
-      { label: t('Decrease segment order'), click: () => updateOrder(-1) },
-
-      { type: 'separator' },
-
-      { label: t('Segment tags'), click: () => onEditSegmentTags(index) },
-      { label: t('Extract segment frames as image files'), click: () => onExtractSegmentsFramesAsImages([seg]) },
+      { items: [item(t('Quick export'), onQuickExport)] },
+      { items: [item(t('Jump to start time'), () => jumpSegStart(index)), item(t('Jump to end time'), () => jumpSegEnd(index))] },
+      {
+        items: [
+          item(t('Label segment'), onStartRename),
+          item(t('Duplicate segment'), () => onDuplicateSegmentClick(seg)),
+          item(t('Delete segment'), onRemoveWholeWithUndo),
+        ],
+      },
+      { items: [item(t('Select only this segment'), () => onSelectSingleSegment(seg))] },
+      {
+        items: [
+          item(t('Segment tags'), () => onEditSegmentTags(index)),
+          item(t('Extract segment frames as image files'), () => onExtractSegmentsFramesAsImages([seg])),
+        ],
+      },
+      { items: [{ label: t('More…'), submenu: moreGroups, hideIconSlot: true }] },
     ];
-  }, [invertCutSegments, t, addSegment, onRemoveSelected, onExtractSelectedSegmentsFramesAsImages, updateSegOrder, index, jumpSegStart, jumpSegEnd, onStartRename, onStartBatchRename, onRemovePress, onDuplicateSegmentClick, seg, onSelectSingleSegment, onSelectAllSegments, onDeselectAllSegments, onSelectAllMarkers, onSelectSegmentsByLabel, onSelectSegmentsByExpr, onInvertSelectedSegments, onMutateSegmentsByExpr, onReorderPress, onEditSegmentTags, onExtractSegmentsFramesAsImages]);
+  }, [invertCutSegments, t, onQuickExport, onRemoveWholeWithUndo, addSegment, onExtractSelectedSegmentsFramesAsImages, updateSegOrder, index, jumpSegStart, jumpSegEnd, onStartRename, onStartBatchRename, onDuplicateSegmentClick, seg, onSelectSingleSegment, onSelectAllSegments, onDeselectAllSegments, onSelectAllMarkers, onSelectSegmentsByLabel, onSelectSegmentsByExpr, onInvertSelectedSegments, onMutateSegmentsByExpr, onReorderPress, onEditSegmentTags, onExtractSegmentsFramesAsImages]);
 
-  useContextMenu(ref, contextMenuTemplate);
+  const handleContextMenu = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    if (invertCutSegments) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setActivePane('segments');
+    setMenuAt({ x: event.clientX, y: event.clientY });
+  }, [invertCutSegments]);
 
   const duration = useMemo(() => (seg.end == null ? undefined : seg.end - seg.start), [seg]);
   const estimatedSize = useMemo(() => getSegEstimatedSize(seg), [getSegEstimatedSize, seg]);
@@ -271,9 +292,9 @@ const Segment = memo(({
       borderLeftWidth: isActive ? 3 : 1,
       borderRadius: 8,
       boxShadow: isRenameSelected ? 'inset 0 0 0 1px var(--interactive-accent)' : undefined,
-      opacity: !selected && !invertCutSegments ? 0.72 : undefined,
+      opacity: hasSelection && !selected && !invertCutSegments ? 0.72 : undefined,
     };
-  }, [invertCutSegments, isActive, isRenameSelected, selected, sortable.isDragging, sortable.transform, sortable.transition]);
+  }, [hasSelection, invertCutSegments, isActive, isRenameSelected, selected, sortable.isDragging, sortable.transform, sortable.transition]);
 
   const setRef = useCallback((node: HTMLDivElement | null) => {
     sortable.setNodeRef(node);
@@ -285,6 +306,7 @@ const Segment = memo(({
       ref={setRef}
       role="button"
       onClick={handleSegmentClick}
+      onContextMenu={handleContextMenu}
       onDoubleClick={onDoubleClick}
       style={style}
       className="segment-list-entry"
@@ -382,6 +404,10 @@ const Segment = memo(({
           <CheckIcon className="selected" size={18} color="var(--text-accent)" onClick={onToggleSegmentSelectedClick} />
         </div>
       )}
+
+      {menuAt != null && (
+        <LbMenu x={menuAt.x} y={menuAt.y} groups={menuGroups} onClose={() => setMenuAt(undefined)} />
+      )}
     </div>
   );
 });
@@ -399,7 +425,11 @@ function SegmentList({
   updateSegOrders,
   addSegment,
   removeSegment,
-  onRemoveSelected,
+  onRemoveWholeWithUndo,
+  onQuickExportForIndex,
+  draftCut,
+  onClearDraft,
+  exportSegments,
   setCutStart,
   setCutEnd,
   fileDuration,
@@ -409,6 +439,7 @@ function SegmentList({
   selectedSegments,
   onSelectSingleSegment,
   onToggleSegmentSelected,
+  onReplaceSelectedSegments,
   onDeselectAllSegments,
   onSelectAllSegments,
   onSelectSegmentsByLabel,
@@ -443,7 +474,11 @@ function SegmentList({
   updateSegOrders: UseSegments['updateSegOrders'],
   addSegment: UseSegments['addSegment'],
   removeSegment: UseSegments['removeSegment'],
-  onRemoveSelected: UseSegments['removeSelectedSegments'],
+  onRemoveWholeWithUndo: (index: number) => void,
+  onQuickExportForIndex: (index: number) => void,
+  draftCut: { start?: number, end?: number } | undefined,
+  onClearDraft: () => void,
+  exportSegments: SegmentToExport[],
   setCutStart: () => void,
   setCutEnd: () => void,
   fileDuration: number,
@@ -453,6 +488,7 @@ function SegmentList({
   selectedSegments: DefiniteSegmentBase[],
   onSelectSingleSegment: UseSegments['selectOnlySegment'],
   onToggleSegmentSelected: UseSegments['toggleSegmentSelected'],
+  onReplaceSelectedSegments: UseSegments['replaceSelectedSegments'],
   onDeselectAllSegments: UseSegments['deselectAllSegments'],
   onSelectAllSegments: UseSegments['selectAllSegments'],
   onSelectSegmentsByLabel: UseSegments['selectSegmentsByLabel'],
@@ -481,7 +517,8 @@ function SegmentList({
   const { invertCutSegments, simpleMode, springAnimation } = useUserSettings();
   const actionTitle = useActionTitle();
 
-  const segmentsTotal = useMemo(() => selectedSegments.reduce((acc, seg) => (seg.end == null ? 0 : seg.end - seg.start) + acc, 0), [selectedSegments]);
+  const hasSelection = selectedSegments.length > 0;
+  const segmentsTotal = useMemo(() => exportSegments.reduce((acc, seg) => (seg.end == null ? 0 : seg.end - seg.start) + acc, 0), [exportSegments]);
 
   const segmentsOrInverse: (InverseCutSegment | StateSegment)[] = invertCutSegments ? inverseCutSegments : cutSegments;
 
@@ -509,13 +546,11 @@ function SegmentList({
 
   const [editingSegmentId, setEditingSegmentId] = useState<string>();
   const [renameBatch, setRenameBatch] = useState(false);
-  // 独立的“预命名选择”，和导出选中（圆圈）分开；默认不全选
-  const [renameSelectedIds, setRenameSelectedIds] = useState<Set<string>>(() => new Set());
   const [renameAnchorIndex, setRenameAnchorIndex] = useState<number>();
 
   const renameSelectedIndices = useMemo(
-    () => segmentsOrInverse.flatMap((seg, index) => (renameSelectedIds.has(seg.segId) ? [index] : [])),
-    [segmentsOrInverse, renameSelectedIds],
+    () => segmentsOrInverse.flatMap((seg, index) => ('selected' in seg && seg.selected ? [index] : [])),
+    [segmentsOrInverse],
   );
 
   const handleRowClick = useCallback((index: number, event: ReactMouseEvent) => {
@@ -526,34 +561,36 @@ function SegmentList({
 
     if (event.shiftKey && renameAnchorIndex != null) {
       const [start, end] = renameAnchorIndex <= index ? [renameAnchorIndex, index] : [index, renameAnchorIndex];
-      const ids = new Set<string>();
+      const rangeSegs: { segId: string }[] = [];
       for (let i = start; i <= end; i += 1) {
         const rangeSeg = segmentsOrInverse[i];
-        if (rangeSeg != null) ids.add(rangeSeg.segId);
+        if (rangeSeg != null) rangeSegs.push(rangeSeg);
       }
-      setRenameSelectedIds(ids);
+      onReplaceSelectedSegments(rangeSegs);
       return;
     }
 
     if (event.ctrlKey || event.metaKey) {
-      setRenameSelectedIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(seg.segId)) next.delete(seg.segId);
-        else next.add(seg.segId);
-        return next;
-      });
+      onToggleSegmentSelected(seg);
       setRenameAnchorIndex(index);
       return;
     }
 
-    setRenameSelectedIds(new Set([seg.segId]));
+    onSelectSingleSegment(seg);
     setRenameAnchorIndex(index);
-  }, [invertCutSegments, onSegClick, renameAnchorIndex, segmentsOrInverse]);
+  }, [invertCutSegments, onSegClick, onReplaceSelectedSegments, onSelectSingleSegment, onToggleSegmentSelected, renameAnchorIndex, segmentsOrInverse]);
+
+  const handleListBlankClick = useCallback((event: ReactMouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.closest('.segment-list-entry, .segment-footer, button, input, textarea, [role="button"]')) return;
+    if (draftCut != null) onClearDraft();
+    else if (selectedSegments.length > 0) onDeselectAllSegments();
+  }, [draftCut, onClearDraft, onDeselectAllSegments, selectedSegments.length]);
 
   const getRenameTargetIndex = useCallback(() => {
     if (invertCutSegments) return undefined;
-    if (renameSelectedIndices.length > 0) return renameSelectedIndices.includes(currentSegIndex) ? currentSegIndex : renameSelectedIndices[0];
-    return currentSegIndex >= 0 ? currentSegIndex : undefined;
+    if (renameSelectedIndices.length === 0) return undefined;
+    return renameSelectedIndices.includes(currentSegIndex) ? currentSegIndex : renameSelectedIndices[0];
   }, [currentSegIndex, invertCutSegments, renameSelectedIndices]);
 
   const startRenameAtIndex = useCallback((index?: number, batchOverride?: boolean) => {
@@ -618,6 +655,65 @@ function SegmentList({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [editingSegmentId, invertCutSegments, startRenameAtIndex]);
+
+  // 右栏获得焦点时，↑/↓ 同时移动片段和预命名选择，保证随后 F2 改的是当前行
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      if (event.ctrlKey || event.altKey || event.metaKey) return;
+      if (editingSegmentId != null || invertCutSegments) return;
+      if (getActivePane() !== 'segments') return;
+      if (document.querySelector('.lb-settings, .lb-file-picker, .modal-container, [role="dialog"]')) return;
+      const element = document.activeElement;
+      if (element instanceof HTMLElement && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.isContentEditable)) return;
+      if (segmentsOrInverse.length === 0) return;
+
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = currentSegIndex < 0
+        ? (direction > 0 ? 0 : segmentsOrInverse.length - 1)
+        : Math.max(0, Math.min(segmentsOrInverse.length - 1, currentSegIndex + direction));
+      const nextSeg = segmentsOrInverse[nextIndex];
+      if (nextSeg == null) return;
+
+      if (event.shiftKey) {
+        const anchor = renameAnchorIndex ?? (currentSegIndex >= 0 ? currentSegIndex : nextIndex);
+        const [start, end] = anchor <= nextIndex ? [anchor, nextIndex] : [nextIndex, anchor];
+        const rangeSegs: { segId: string }[] = [];
+        for (let i = start; i <= end; i += 1) {
+          const rangeSeg = segmentsOrInverse[i];
+          if (rangeSeg != null) rangeSegs.push(rangeSeg);
+        }
+        onReplaceSelectedSegments(rangeSegs);
+        setRenameAnchorIndex(anchor);
+      } else {
+        onSelectSingleSegment(nextSeg);
+        setRenameAnchorIndex(nextIndex);
+      }
+
+      onSegClick(nextIndex);
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [currentSegIndex, editingSegmentId, invertCutSegments, onReplaceSelectedSegments, onSegClick, onSelectSingleSegment, renameAnchorIndex, segmentsOrInverse]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || editingSegmentId != null) return;
+      if (getActivePane() !== 'segments') return;
+      if (document.querySelector('.lb-settings, .lb-file-picker, .modal-container, [role="dialog"]')) return;
+      const element = document.activeElement;
+      if (element instanceof HTMLElement && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.isContentEditable)) return;
+      if (draftCut != null) onClearDraft();
+      else if (selectedSegments.length > 0) onDeselectAllSegments();
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [draftCut, editingSegmentId, onClearDraft, onDeselectAllSegments, selectedSegments.length]);
 
   useEffect(() => () => {
     if (getActivePane() === 'segments') setActivePane('files');
@@ -788,7 +884,7 @@ function SegmentList({
   });
 
   useEffect(() => {
-    if (invertCutSegments) return;
+    if (invertCutSegments || currentSegIndex < 0) return;
     rowVirtualizer.scrollToIndex(currentSegIndex, { behavior: 'smooth', align: 'auto' });
   }, [currentSegIndex, invertCutSegments, rowVirtualizer]);
 
@@ -824,10 +920,11 @@ function SegmentList({
         isActive={isActive}
         dragging={dragging}
         selected={selected}
+        hasSelection={hasSelection}
         onClick={handleRowClick}
         addSegment={addSegment}
-        onRemoveSelected={onRemoveSelected}
-        onRemovePress={removeSegment}
+        onRemoveWholeWithUndo={() => onRemoveWholeWithUndo(index)}
+        onQuickExport={() => onQuickExportForIndex(index)}
         onReorderPress={onReorderSegs}
         onStartRename={() => startRenameAtIndex(index, false)}
         onStartBatchRename={() => startRenameAtIndex(undefined, true)}
@@ -836,7 +933,7 @@ function SegmentList({
         maxLabelLength={maxLabelLength}
         batchRenameCount={renameBatch ? renameSelectedIndices.length : 1}
         isEditing={editingSegmentId != null && 'segId' in seg && seg.segId === editingSegmentId}
-        isRenameSelected={renameSelectedIds.has(seg.segId)}
+        isRenameSelected={!invertCutSegments && selected === true}
         jumpSegStart={jumpSegStart}
         jumpSegEnd={jumpSegEnd}
         updateSegOrder={updateSegOrder}
@@ -886,6 +983,7 @@ function SegmentList({
 
       <motion.div
         className="segment-list"
+        onClick={handleListBlankClick}
         style={{ width: '100%', background: 'transparent', color: 'var(--text-muted)', transition: darkModeTransition, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
         initial={{ x: width }}
         animate={{ x: 0 }}
@@ -940,6 +1038,17 @@ function SegmentList({
         {isOnlyMarkers && (
           <div style={{ padding: '12px 14px', color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.5 }}>
             {t('Markers are segments without an end time and will not be exported. Convert markers to segments by setting their end time.')}
+          </div>
+        )}
+
+        {draftCut != null && (
+          <div className="lb-segment-draft no-user-select">
+            <span className="lb-segment-draft-title">{t('Add segment')}</span>
+            <span>I {draftCut.start != null ? formatTimecode({ seconds: draftCut.start }) : '—'}</span>
+            <span>O {draftCut.end != null ? formatTimecode({ seconds: draftCut.end }) : '—'}</span>
+            <button type="button" className="clickable-icon" title={t('Cancel')} aria-label={t('Cancel')} onClick={onClearDraft}>
+              <XIcon size={14} />
+            </button>
           </div>
         )}
 

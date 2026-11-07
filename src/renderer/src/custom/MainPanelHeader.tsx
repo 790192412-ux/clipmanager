@@ -3,23 +3,22 @@ import { memo, useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Select from '../components/Select';
-import OutDirSelector from '../components/OutDirSelector';
 import LbMenu from './LbMenu';
 import type { LbMenuGroup } from './LbMenu';
-import { FolderIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, MoreVerticalIcon, RotateCcwIcon } from './lucide-icons';
+import { AudioWaveformIcon, GaugeIcon, MaximizeIcon, MinimizeIcon, MoreVerticalIcon, RotateCcwIcon } from './lucide-icons';
 import useUserSettings from '../hooks/useUserSettings';
 import { askForPlaybackRate } from '../dialogs';
 import { withBlur } from '../util';
-import { basename } from '../util/path';
 import { primaryTextColor } from '../colors';
 import type { WaveformMode } from '../../../common/types';
+import PathBreadcrumb from './PathBreadcrumb';
 
 const zoomOptions = Array.from({ length: 13 }).fill(undefined).map((_unused, z) => 2 ** z);
 
 // 第 37 轮：主面板（正文）顶部二级工具条 —— 对齐 Obsidian 的「文件路径 + 阅读/编辑 + ⋯」一行。
 // 底栏第二行已删除，缩放/倍速/帧率/旋转/⋯ 全部收在这里。
 function MainPanelHeader({
-  filePath, isFileOpened, hasVideo, hasAudio,
+  filePath, rootDir, isFileOpened, hasVideo, hasAudio,
   zoom, setZoom, playbackRate, outputPlaybackRate, setOutputPlaybackRate, detectedFps,
   rotation, isRotationSet, increaseRotation,
   waveformMode, showThumbnails, keyframesEnabled,
@@ -30,6 +29,7 @@ function MainPanelHeader({
   extraTools, fullscreen, onToggleFullscreen,
 }: {
   filePath: string | undefined,
+  rootDir?: string | undefined,
   isFileOpened: boolean,
   hasVideo: boolean,
   hasAudio: boolean,
@@ -75,7 +75,6 @@ function MainPanelHeader({
   const menuGroups = useMemo<LbMenuGroup[]>(() => [
     {
       items: [
-        { label: t('Show waveform'), checked: waveformMode != null, disabled: !hasAudio, onSelect: toggleWaveformMode },
         { label: t('Show thumbnails'), checked: showThumbnails, disabled: !hasVideo, onSelect: toggleShowThumbnails },
         { label: t('Show keyframes'), checked: keyframesEnabled, disabled: !hasVideo, onSelect: toggleShowKeyframes },
       ],
@@ -109,7 +108,7 @@ function MainPanelHeader({
         { label: t('Close file and clean up'), tone: 'warning', onSelect: cleanupFilesDialog },
       ],
     },
-  ], [t, waveformMode, hasAudio, toggleWaveformMode, showThumbnails, hasVideo, toggleShowThumbnails, keyframesEnabled, toggleShowKeyframes, isFileOpened, jumpTimelineStart, jumpTimelineEnd, jumpPrevSegment, jumpNextSegment, jumpCutStart, jumpCutEnd, seekClosestKeyframe, onRemuxCurrentFile, timelineToggleComfortZoom, toggleLoopSelectedSegments, cleanupFilesDialog]);
+  ], [t, showThumbnails, hasVideo, toggleShowThumbnails, keyframesEnabled, toggleShowKeyframes, isFileOpened, jumpTimelineStart, jumpTimelineEnd, jumpPrevSegment, jumpNextSegment, jumpCutStart, jumpCutEnd, seekClosestKeyframe, onRemuxCurrentFile, timelineToggleComfortZoom, toggleLoopSelectedSegments, cleanupFilesDialog]);
 
   const handleChangePlaybackRateClick = useCallback(async () => {
     const newRate = await askForPlaybackRate({ detectedFps, outputPlaybackRate });
@@ -120,9 +119,13 @@ function MainPanelHeader({
 
   return (
     <div className="main-panel-header no-user-select" style={{ opacity: isFileOpened ? 1 : 0.5 }}>
-      <div className="main-panel-title" title={filePath}>
-        {filePath != null ? basename(filePath) : t('No file is loaded')}
-      </div>
+      {filePath != null ? (
+        <PathBreadcrumb filePath={filePath} rootDir={rootDir} />
+      ) : (
+        <div className="main-panel-title">
+          <span className="main-panel-title-name">{t('No file is loaded')}</span>
+        </div>
+      )}
 
       <div className="main-panel-tools">
         {isFileOpened && !simpleMode && (
@@ -168,16 +171,20 @@ function MainPanelHeader({
           </>
         )}
 
-        <OutDirSelector>
+        {isFileOpened && (
           <button
             type="button"
             className="clickable-icon"
-            title={t('Working directory')}
-            aria-label={t('Working directory')}
+            title={t('Show waveform')}
+            aria-label={t('Show waveform')}
+            aria-pressed={waveformMode != null}
+            disabled={!hasAudio}
+            onClick={toggleWaveformMode}
+            style={{ color: waveformMode != null ? 'var(--interactive-accent)' : undefined }}
           >
-            <FolderIcon size={16} />
+            <AudioWaveformIcon size={16} />
           </button>
-        </OutDirSelector>
+        )}
 
         {extraTools}
 

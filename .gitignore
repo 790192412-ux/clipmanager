@@ -24,6 +24,7 @@ node_modules
 /_shots
 /_imports-report.txt
 /_obs-*.json
+/_bench-*.json
 /licenses.txt
 
 tsconfig.*.tsbuildinfo

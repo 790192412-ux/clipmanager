@@ -8,10 +8,11 @@ import sortBy from 'lodash/sortBy';
 import { Trans, useTranslation } from 'react-i18next';
 
 import TextInput from '../components/TextInput';
+import { setActivePane } from '../custom/activePane';
 import { detectSceneChanges as ffmpegDetectSceneChanges, readFrames, mapTimesToSegments, findKeyframeNearTime } from '../ffmpeg';
 import { getFileSize, shuffleArray } from '../util';
 import { errorToast } from '../swal';
-import { createNumSegments as createNumSegmentsDialog, createFixedByteSixedSegments as createFixedByteSixedSegmentsDialog, createRandomSegments as createRandomSegmentsDialog, labelSegmentDialog, askForAlignSegments, selectSegmentsByLabelDialog, askForSegmentDuration, toastError } from '../dialogs';
+import { createNumSegments as createNumSegmentsDialog, createFixedByteSixedSegments as createFixedByteSixedSegmentsDialog, createRandomSegments as createRandomSegmentsDialog, labelSegmentDialog, askForAlignSegments, selectSegmentsByLabelDialog, askForSegmentDuration } from '../dialogs';
 import { createSegment, sortSegments, invertSegments, combineOverlappingSegments as combineOverlappingSegments2, combineSelectedSegments as combineSelectedSegments2, isDurationValid, addSegmentColorIndex, filterNonMarkers, makeDurationSegments, isInitialSegment } from '../segments';
 import type { FfmpegDialog } from '../ffmpegParameters';
 import { parameters as allFfmpegParameters, getHint, getLabel } from '../ffmpegParameters';
@@ -89,7 +90,9 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     100,
   );
 
-  const [currentSegIndex, setCurrentSegIndex] = useState(0);
+  const [currentSegIndex, setCurrentSegIndex] = useState(-1);
+  // 未选中任何片段时，I/O 先记入点/出点，两点齐全后提交为新片段
+  const [draftCut, setDraftCut] = useState<{ start?: number, end?: number }>();
 
   const [ffmpegParameters, setFfmpegParameters] = useState(() => Object.fromEntries(Object.entries(allFfmpegParameters).map(([dialogType, parameters]) => ([
     dialogType,
@@ -150,6 +153,8 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
   const clearSegments = useCallback(() => {
     clearSegColorCounter();
     safeSetCutSegments([]);
+    setDraftCut(undefined);
+    setCurrentSegIndex(-1);
   }, [clearSegColorCounter, safeSetCutSegments]);
 
   const shuffleSegments = useCallback(() => safeSetCutSegments((existingSegments) => [
@@ -169,6 +174,10 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     if (segments.length > maxSegmentsAllowed) throw new UserFacingError(i18n.t('Tried to create too many segments (max {{maxSegmentsAllowed}}.)', { maxSegmentsAllowed }));
 
     if (!append) clearSegColorCounter();
+    if (!append) {
+      setDraftCut(undefined);
+      setCurrentSegIndex(-1);
+    }
 
     safeSetCutSegments((existingSegments) => {
       const needToAppend = append && !isInitialSegment(existingSegments);
@@ -355,6 +364,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
   }, [currentCutSegOrWholeTimeline, deleteCurrentCutSeg, fileDuration, filePath, loadCutSegments, videoStream]);
 
   const removeSegments = useCallback((removeSegmentIds: string[]) => {
+    setDraftCut(undefined);
     safeSetCutSegments((existingSegments) => {
       const newSegments = existingSegments.filter((seg) => !removeSegmentIds.includes(seg.segId));
       if (newSegments.length === 0) {
@@ -363,7 +373,8 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
       }
       return newSegments;
     });
-  }, [clearSegColorCounter, safeSetCutSegments]);
+    setCurrentSegIndex((index) => Math.min(index, cutSegments.length - removeSegmentIds.length - 1));
+  }, [clearSegColorCounter, cutSegments.length, safeSetCutSegments]);
 
   const removeSegment = useCallback((index: number, wholeSegment?: true) => {
     const seg = cutSegments[index];
@@ -560,15 +571,16 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
       const initial = isInitialSegment(cutSegments);
 
       const suggestedEnd = simpleMode ? Math.min(suggestedStart + 10, fileDuration) : undefined;
-      const newSegment = createIndexedSegment({ segment: { start: suggestedStart, end: suggestedEnd }, incrementCount: !initial });
+      const newSegment = createIndexedSegment({ segment: { start: suggestedStart, end: suggestedEnd, selected: true }, incrementCount: !initial });
 
       // if initial segment, replace it instead
       const cutSegmentsNew = initial
         ? [newSegment]
-        : [...cutSegments, newSegment];
+        : [...cutSegments.map((segment) => ({ ...segment, selected: false })), newSegment];
 
       safeSetCutSegments(cutSegmentsNew, fileDuration);
       setCurrentSegIndex(cutSegmentsNew.length - 1);
+      setDraftCut(undefined);
     } catch (err) {
       console.error(err);
     }
@@ -596,44 +608,107 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     duplicateSegment(currentCutSeg);
   }, [currentCutSeg, duplicateSegment]);
 
+  const commitDraftSegment = useCallback((start: number, end: number) => {
+    if (!(end > start)) {
+      errorToast(i18n.t('Segment start time must precede end time'));
+      return false;
+    }
+    setActivePane('segments');
+    const initial = isInitialSegment(cutSegments);
+    const base = initial ? [] : cutSegments.map((segment) => ({ ...segment, selected: false }));
+    const newSegment = createIndexedSegment({
+      segment: { start, end, selected: true },
+      incrementCount: !initial,
+    });
+    const nextSegments = [...base, newSegment];
+    safeSetCutSegments(nextSegments, fileDuration);
+    setCurrentSegIndex(nextSegments.length - 1);
+    setDraftCut(undefined);
+    return true;
+  }, [createIndexedSegment, cutSegments, fileDuration, safeSetCutSegments]);
+
+  const clearDraft = useCallback(() => setDraftCut(undefined), []);
+
   const setCutStart = useCallback(() => {
     if (!checkFileOpened()) return;
+    setActivePane('segments');
 
     const relevantTime = getRelevantTime();
-    // https://github.com/mifi/lossless-cut/issues/168
-    // If current time is after the end of the current segment in the timeline, or there is no segment,
-    // conveniently add a new segment that starts at playerTime
-    if (currentCutSeg == null || (currentCutSeg.end != null && relevantTime >= currentCutSeg.end)) {
-      addSegment();
-    } else {
-      try {
-        const startTime = relevantTime;
-        /* if (keyframeCut) {
-          const keyframeAlignedCutTo = getSafeCutTime(startTime, true);
-          if (keyframeAlignedCutTo != null) startTime = keyframeAlignedCutTo;
-        } */
-        setCutTime('start', startTime);
-      } catch (err) {
-        toastError(err);
-      }
+    const clamp = Math.max(0, Math.min(relevantTime, fileDuration ?? relevantTime));
+
+    if (invertCutSegments) {
+      errorToast(i18n.t('Cannot set cut points in invert segments mode'));
+      return;
     }
-  }, [checkFileOpened, getRelevantTime, currentCutSeg, addSegment, setCutTime]);
+
+    if (selectedSegments.length > 1) {
+      errorToast(i18n.t('Select only one segment, or clear the selection to create a new segment'));
+      return;
+    }
+
+    if (selectedSegments.length === 1) {
+      const selectedSegment = selectedSegments[0]!;
+      const index = cutSegments.findIndex((segment) => segment.segId === selectedSegment.segId);
+      if (index === -1) return;
+      if (selectedSegment.end != null && clamp >= selectedSegment.end) {
+        errorToast(i18n.t('Segment start time must precede end time'));
+        return;
+      }
+      updateSegAtIndex(index, { start: clamp });
+      setCurrentSegIndex(index);
+      return;
+    }
+
+    const draftEnd = draftCut?.end;
+    if (draftEnd != null) {
+      const start = clamp;
+      if (start < draftEnd) commitDraftSegment(start, draftEnd);
+      else errorToast(i18n.t('Segment start time must precede end time'));
+      return;
+    }
+
+    setDraftCut((existing) => ({ ...existing, start: clamp }));
+  }, [checkFileOpened, getRelevantTime, fileDuration, invertCutSegments, selectedSegments, cutSegments, updateSegAtIndex, draftCut?.end, commitDraftSegment]);
 
   const setCutEnd = useCallback(() => {
     if (!checkFileOpened()) return;
+    setActivePane('segments');
 
-    try {
-      const endTime = getRelevantTime();
+    const relevantTime = getRelevantTime();
+    const clamp = Math.max(0, Math.min(relevantTime, fileDuration ?? relevantTime));
 
-      /* if (keyframeCut) {
-        const keyframeAlignedCutTo = getSafeCutTime(endTime, false);
-        if (keyframeAlignedCutTo != null) endTime = keyframeAlignedCutTo;
-      } */
-      setCutTime('end', endTime);
-    } catch (err) {
-      toastError(err);
+    if (invertCutSegments) {
+      errorToast(i18n.t('Cannot set cut points in invert segments mode'));
+      return;
     }
-  }, [checkFileOpened, getRelevantTime, setCutTime]);
+
+    if (selectedSegments.length > 1) {
+      errorToast(i18n.t('Select only one segment, or clear the selection to create a new segment'));
+      return;
+    }
+
+    if (selectedSegments.length === 1) {
+      const selectedSegment = selectedSegments[0]!;
+      const index = cutSegments.findIndex((segment) => segment.segId === selectedSegment.segId);
+      if (index === -1) return;
+      if (clamp <= selectedSegment.start) {
+        errorToast(i18n.t('Segment start time must precede end time'));
+        return;
+      }
+      updateSegAtIndex(index, { end: clamp });
+      setCurrentSegIndex(index);
+      return;
+    }
+
+    const draftStart = draftCut?.start;
+    if (draftStart != null) {
+      if (clamp > draftStart) commitDraftSegment(draftStart, clamp);
+      else errorToast(i18n.t('Segment start time must precede end time'));
+      return;
+    }
+
+    setDraftCut((existing) => ({ ...existing, end: clamp }));
+  }, [checkFileOpened, getRelevantTime, fileDuration, invertCutSegments, selectedSegments, cutSegments, updateSegAtIndex, draftCut?.start, commitDraftSegment]);
 
   const labelSegment = useCallback(async (index: number) => {
     const seg = cutSegments[index];
@@ -646,9 +721,19 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
   const selectSegments = useCallback((segmentsToSelect: { segId: string }[]) => {
     const segIdsToSelect = new Set(segmentsToSelect.map(({ segId }) => segId));
     if (segIdsToSelect.size === 0) return; // no point in selecting none
+    setDraftCut(undefined);
     setCutSegments((existing) => existing.map(({ selected, ...segment }) => ({
       ...segment,
       selected: selected || segIdsToSelect.has(segment.segId),
+    })));
+  }, [setCutSegments]);
+
+  const replaceSelectedSegments = useCallback((segmentsToSelect: { segId: string }[]) => {
+    const segIdsToSelect = new Set(segmentsToSelect.map(({ segId }) => segId));
+    setDraftCut(undefined);
+    setCutSegments((existing) => existing.map((segment) => ({
+      ...segment,
+      selected: segIdsToSelect.has(segment.segId),
     })));
   }, [setCutSegments]);
 
@@ -899,7 +984,7 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     // don't use safeSetCutSegments because we want to set initial: true
     setCutSegments((existing) => {
       if (existing.length > 0 || newFileDuration <= 0) return existing;
-      const segment = { start: 0, end: newFileDuration, initial: true } as const;
+      const segment = { start: 0, end: newFileDuration, initial: true, selected: false } as const;
       console.log('Creating initial segment', segment);
       return [createIndexedSegment({ segment })];
     });
@@ -939,18 +1024,49 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
 
   const removeSelectedSegments = useCallback(() => removeSegments(selectedSegments.map((seg) => seg.segId)), [removeSegments, selectedSegments]);
 
-  const selectOnlySegment = useCallback((seg: Pick<StateSegment, 'segId'>) => setCutSegments((existing) => existing.map((segment) => ({
-    ...segment, selected: segment.segId === seg.segId,
-  }))), [setCutSegments]);
+  // 第 54 轮：移除类操作用文件内快照撤回，避免跨文件误恢复旧片段
+  const restoreCutSegments = useCallback((segments: StateSegment[], nextCurrentIndex?: number) => {
+    safeSetCutSegments(segments, fileDuration);
+    const maxColorIndex = segments.reduce((max, segment) => Math.max(max, segment.segColorIndex), -1);
+    setSegColorCounter(maxColorIndex + 1);
+    setDraftCut(undefined);
+    if (nextCurrentIndex != null) {
+      setCurrentSegIndex(Math.max(0, Math.min(nextCurrentIndex, Math.max(0, segments.length - 1))));
+    }
+  }, [fileDuration, safeSetCutSegments, setSegColorCounter]);
 
-  const toggleSegmentSelected = useCallback((seg: Pick<StateSegment, 'segId'>) => setCutSegments((existing) => existing.map((segment) => {
-    if (segment.segId !== seg.segId) return segment;
-    return { ...segment, selected: !segment.selected };
-  })), [setCutSegments]);
+  const selectOnlySegment = useCallback((seg: Pick<StateSegment, 'segId'>) => {
+    setDraftCut(undefined);
+    setCutSegments((existing) => existing.map((segment) => ({
+      ...segment, selected: segment.segId === seg.segId,
+    })));
+  }, [setCutSegments]);
 
-  const deselectAllSegments = useCallback(() => setCutSegments((existing) => existing.map((segment) => ({ ...segment, selected: false }))), [setCutSegments]);
-  const selectAllSegments = useCallback(() => setCutSegments((existing) => existing.map((segment) => ({ ...segment, selected: true }))), [setCutSegments]);
-  const invertSelectedSegments = useCallback(() => setCutSegments((existing) => existing.map((segment) => ({ ...segment, selected: !segment.selected }))), [setCutSegments]);
+  const toggleSegmentSelected = useCallback((seg: Pick<StateSegment, 'segId'>) => {
+    setDraftCut(undefined);
+    const target = cutSegments.find((segment) => segment.segId === seg.segId);
+    setCutSegments((existing) => existing.map((segment) => {
+      if (segment.segId !== seg.segId) return segment;
+      return { ...segment, selected: !segment.selected };
+    }));
+    if (target?.selected === true && cutSegments.filter((segment) => segment.segId !== seg.segId && segment.selected).length === 0) {
+      setCurrentSegIndex(-1);
+    }
+  }, [cutSegments, setCutSegments]);
+
+  const deselectAllSegments = useCallback(() => {
+    setDraftCut(undefined);
+    setCutSegments((existing) => existing.map((segment) => ({ ...segment, selected: false })));
+    setCurrentSegIndex(-1);
+  }, [setCutSegments]);
+  const selectAllSegments = useCallback(() => {
+    setDraftCut(undefined);
+    setCutSegments((existing) => existing.map((segment) => ({ ...segment, selected: true })));
+  }, [setCutSegments]);
+  const invertSelectedSegments = useCallback(() => {
+    setDraftCut(undefined);
+    setCutSegments((existing) => existing.map((segment) => ({ ...segment, selected: !segment.selected })));
+  }, [setCutSegments]);
 
   const selectOnlyCurrentSegment = useCallback(() => {
     if (currentCutSeg == null) return;
@@ -1007,15 +1123,19 @@ function useSegments({ filePath, workingRef, setWorking, setProgress, videoStrea
     maybeCreateFullLengthSegment,
 
     setCurrentSegIndex,
+    draftCut,
+    clearDraft,
 
     labelSelectedSegments,
     renameSegments,
     deselectAllSegments,
+    replaceSelectedSegments,
     selectAllSegments,
     selectOnlyCurrentSegment,
     toggleCurrentSegmentSelected,
     invertSelectedSegments,
     removeSelectedSegments,
+    restoreCutSegments,
     selectSegmentsByLabel,
     selectSegmentsByExpr,
     selectAllMarkers,

@@ -9,15 +9,17 @@
 
   <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
 
-  <path d="M112 168h104l30 34h154c18 0 32 14 32 32v158c0 18-14 32-32 32H112c-18 0-32-14-32-32V200c0-18 14-32 32-32Z" fill="#FFFFFF" opacity="0.96"/>
-  <path d="M112 214h288v178c0 18-14 32-32 32H112c-18 0-32-14-32-32V246c0-18 14-32 32-32Z" fill="#F3EEFF"/>
+  <g transform="translate(-11 -55)">
+    <path d="M112 168h104l30 34h154c18 0 32 14 32 32v158c0 18-14 32-32 32H112c-18 0-32-14-32-32V200c0-18 14-32 32-32Z" fill="#FFFFFF" opacity="0.96"/>
+    <path d="M112 214h288v178c0 18-14 32-32 32H112c-18 0-32-14-32-32V246c0-18 14-32 32-32Z" fill="#F3EEFF"/>
 
-  <path d="M230 266v116l98-58-98-58Z" fill="#6847E8"/>
+    <path d="M230 266v116l98-58-98-58Z" fill="#6847E8"/>
 
-  <circle cx="392" cy="392" r="62" fill="#4E32C8" stroke="#FFFFFF" stroke-width="10"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round">
-    <circle cx="371" cy="414" r="13"/>
-    <circle cx="413" cy="414" r="13"/>
-    <path d="M379 402 408 367M405 402 376 367"/>
+    <circle cx="392" cy="392" r="62" fill="#4E32C8" stroke="#FFFFFF" stroke-width="10"/>
+    <g fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round">
+      <circle cx="371" cy="414" r="13"/>
+      <circle cx="413" cy="414" r="13"/>
+      <path d="M379 402 408 367M405 402 376 367"/>
+    </g>
   </g>
 </svg>

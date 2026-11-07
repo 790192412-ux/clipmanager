@@ -66,6 +66,8 @@ function BatchFile({ path, isOpen, isSelected, name, onSelect, onOpen, onContext
       role="button"
       tabIndex={-1}
       className={className}
+      data-tree-path={path}
+      data-tree-kind="file"
       style={style}
       title={path}
       onClick={handleClick}

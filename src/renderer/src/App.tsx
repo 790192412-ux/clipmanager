@@ -47,7 +47,7 @@ import { runStartupCheck } from './startupCheck';
 import { darkModeTransition } from './colors';
 import { getSegColor } from './util/colors';
 import type {
-  FileFfprobeMeta } from './ffmpeg';
+  FileFfprobeMeta, Frame } from './ffmpeg';
 import {
   getStreamFps, isCuttingStart, isCuttingEnd,
   readFileFfprobeMeta, getDefaultOutFormat,
@@ -89,7 +89,7 @@ import { openSendReportDialog } from './reporting';
 import { sortSegments, convertSegmentsToChaptersWithGaps, hasAnySegmentOverlap, isDurationValid, getPlaybackAction, getSegmentTags, filterNonMarkers, isInitialSegment } from './segments';
 import type { GenerateMergedOutFileNamesParams, GeneratedOutFileNames } from './util/outputNameTemplate';
 import { generateCutFileNames as generateCutFileNamesRaw, generateCutMergedFileNames as generateCutMergedFileNamesRaw, generateMergedFileNames as generateMergedFileNamesRaw, defaultCutFileTemplate, defaultCutMergedFileTemplate, defaultMergedFileTemplate } from './util/outputNameTemplate';
-import { rightBarWidth, leftBarWidth, ffmpegExtractWindow, zoomMax } from './util/constants';
+import { rightBarWidth, leftBarWidth, ffmpegExtractWindow, keyframeSeekFallback, zoomMax } from './util/constants';
 import BigWaveform from './components/BigWaveform';
 import ExportModeButton from './components/ExportModeButton';
 
@@ -117,7 +117,7 @@ import GenericDialog, { useDialog } from './components/GenericDialog';
 import useHtml5ify from './hooks/useHtml5ify';
 import Ribbon from './custom/Ribbon';
 import TitleBar from './custom/TitleBar';
-import { RightPanelSubBar } from './custom/RightPanelHeader';
+import RightPanelSubBar from './custom/RightPanelHeader';
 import type { RightView } from './custom/RightPanelHeader';
 import MainPanelHeader from './custom/MainPanelHeader';
 import ImagePanelHeader from './custom/ImagePanelHeader';
@@ -130,11 +130,11 @@ import HeaderMediaControls from './custom/HeaderMediaControls';
 import FullscreenScrubber from './custom/FullscreenScrubber';
 import StatusBar from './custom/StatusBar';
 import TaskProgress from './custom/TaskProgress';
-import { ImageInfoPanel, RightPanelEmpty } from './custom/RightPanelPlaceholder';
+import { ImageInfoPanel, RightPanelEmpty, VideoInfoPanel } from './custom/RightPanelPlaceholder';
 import mainApi from './mainApi.js';
 import type { AppEvent } from '../../main/index.js';
 import { appDisplayName, projectSubdir } from '../../common/brand.js';
-import { parse as parsePath, join as pathJoin, basename, dirname } from './util/path';
+import { parse as parsePath, join as pathJoin, basename, dirname, getCommonDir } from './util/path';
 
 // 第 46 轮：重组件按需加载，减少 dev 首屏模块图和打包体积。
 const LazySettings = lazy(() => import('./components/Settings'));
@@ -147,6 +147,10 @@ type OpenTabMode = 'replace' | 'new' | 'switch';
 
 const { ipcRenderer, webUtils } = window.require('electron');
 const { lstat, mkdir } = window.require('node:fs/promises');
+
+const sendRendererMark = (name: string) => {
+  ipcRenderer.send('renderer-mark', { name, ms: Math.round(performance.now()) });
+};
 
 function getRemuxFileName(template: string | undefined, inputPath: string, ext: string) {
   const { name } = parsePath(inputPath);
@@ -226,8 +230,12 @@ function App() {
   const [activeSubtitleStreamIndex, setActiveSubtitleStreamIndex] = useState<number>();
   const [hideCompatPlayer, setHideCompatPlayer] = useState(false);
   const [exportConfirmOpen, setExportConfirmOpen] = useState(false);
+  const [exportDialogMode, setExportDialogMode] = useState<'export' | 'settings'>('export');
   const [cacheBuster, setCacheBuster] = useState(0);
   const [currentFileExportCount, setCurrentFileExportCount] = useState(0);
+  const [undoRemoval, setUndoRemoval] = useState<{ filePath: string | undefined, segments: StateSegment[], currentSegIndex: number }>();
+  const undoRemovalTimerRef = useRef<number>();
+  const [quickExportPending, setQuickExportPending] = useState(false);
 
   const { fileFormat, setFileFormat, detectedFileFormat, setDetectedFileFormat, isCustomFormatSelected } = useFileFormatState();
 
@@ -237,8 +245,8 @@ function App() {
   // 首次挂载时 currentVaultDir/filePath 还是空的，不能立刻把上次会话清掉（启动恢复会晚一步）
   const hadVaultSessionRef = useRef(false);
   const [showRightBar, setShowRightBar] = useState(true);
+  const [rightView, setRightView] = useState<RightView>('operations');
   // P1.10：右栏顶部图标页签（片段 / 截图 / 导出）—— 后两个先占位，后续接功能
-  const [rightView, setRightView] = useState<RightView>('segments');
   const [lastCommandsVisible, setLastCommandsVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [filePickerOpen, setFilePickerOpen] = useState(false);
@@ -293,7 +301,7 @@ function App() {
   const [selectedBatchFiles, setSelectedBatchFiles] = useState<string[]>([]);
 
   const allUserSettings = useUserSettingsRoot();
-  const { captureFormat, keyframeCut, preserveMetadata, preserveMetadataOnMerge, preserveMovData, preserveChapters, movFastStart, avoidNegativeTs, autoMerge, timecodeFormat, invertCutSegments, autoExportExtraStreams, askBeforeClose, enableImportChapters, enableAskForFileOpenAction, playbackVolume, autoSaveProjectFile, wheelSensitivity, waveformHeight, invertTimelineScroll, language, ffmpegExperimental, hideNotifications, hideOsNotifications, autoLoadTimecode, autoDeleteMergedSegments, exportConfirmEnabled, segmentsToChapters, simpleMode, cutFileTemplate, cutMergedFileTemplate, mergedFileTemplate, keyboardSeekAccFactor, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, treatInputFileModifiedTimeAsStart, treatOutputFileModifiedTimeAsStart, outFormatLocked, remuxFormat, remuxFileNameTemplate, safeOutputFileName, enableAutoHtml5ify, segmentsToChaptersOnly, keyBindings, enableSmartCut, customFfPath, storeProjectInWorkingDir, enableOverwriteOutput, autoHvc1Tag, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, captureFrameMethod, captureFrameQuality, captureFrameFileNameFormat, enableNativeHevc, cleanupChoices, preferStrongColors, outputFileNameMinZeroPadding, cutFromAdjustmentFrames, cutToAdjustmentFrames, waveformMode: waveformModePreference, thumbnailsEnabled, keyframesEnabled, reducedMotion, ffmpegHwaccel, videoFit } = allUserSettings.settings;
+  const { captureFormat, keyframeCut, preserveMetadata, preserveMetadataOnMerge, preserveMovData, preserveChapters, movFastStart, avoidNegativeTs, autoMerge, timecodeFormat, invertCutSegments, autoExportExtraStreams, askBeforeClose, enableImportChapters, enableAskForFileOpenAction, playbackVolume, autoSaveProjectFile, wheelSensitivity, waveformHeight, invertTimelineScroll, language, ffmpegExperimental, hideNotifications, hideOsNotifications, autoLoadTimecode, autoDeleteMergedSegments, exportConfirmEnabled, segmentsToChapters, simpleMode, cutFileTemplate, cutMergedFileTemplate, mergedFileTemplate, keyboardSeekAccFactor, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, treatInputFileModifiedTimeAsStart, treatOutputFileModifiedTimeAsStart, outFormatLocked, remuxFormat, remuxFileNameTemplate, safeOutputFileName, enableAutoHtml5ify, segmentsToChaptersOnly, keyBindings, enableSmartCut, customFfPath, storeProjectInWorkingDir, enableOverwriteOutput, autoHvc1Tag, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, captureFrameMethod, captureFrameQuality, captureFrameFileNameFormat, enableNativeHevc, cleanupChoices, preferStrongColors, outputFileNameMinZeroPadding, cutFromAdjustmentFrames, cutToAdjustmentFrames, waveformMode: waveformModePreference, thumbnailsEnabled, keyframesEnabled, reducedMotion, ffmpegHwaccel, videoFit, recentCustomOutDirs } = allUserSettings.settings;
   const { setCaptureFormat, setCustomOutDir, setKeyframeCut, setPlaybackVolume, setExportConfirmEnabled, setSimpleMode, setOutFormatLocked, setSafeOutputFileName, setKeyBindings, resetKeyBindings, setStoreProjectInWorkingDir, setCleanupChoices, darkMode, toggleDarkMode, setWaveformMode, setThumbnailsEnabled, setKeyframesEnabled, prefersReducedMotion, customOutDir } = allUserSettings;
 
   const [showAdvancedSettings, setShowAdvancedSettings] = useState(!simpleMode);
@@ -338,8 +346,14 @@ function App() {
 
   const isFileOpened = !!filePath;
   const isImageActive = imagePath != null;
+  const effectiveRightView: RightView = imagePath != null ? 'details' : rightView;
   const activePath = imagePath ?? filePath;
   const selectedMediaBatchFiles = useMemo(() => selectedBatchFiles.filter((path) => !isImagePath(path)), [selectedBatchFiles]);
+  // 素材库根缺失时从文件列表反推公共目录，保证根目录文件的面包屑只显示文件名
+  const breadcrumbRootDir = useMemo(() => {
+    const root = currentVaultDir ?? getCommonDir(batchFiles.map((file) => file.path));
+    return root === '' ? undefined : root;
+  }, [batchFiles, currentVaultDir]);
 
   useEffect(() => {
     if (imagePath == null) {
@@ -359,10 +373,8 @@ function App() {
 
   const onOutputFormatUserChange = useCallback((newFormat: string) => {
     setFileFormat(newFormat);
-    if (outFormatLocked) {
-      setOutFormatLocked(newFormat === detectedFileFormat ? undefined : newFormat);
-    }
-  }, [detectedFileFormat, outFormatLocked, setFileFormat, setOutFormatLocked]);
+    setOutFormatLocked(newFormat);
+  }, [setFileFormat, setOutFormatLocked]);
 
   const previousPlaybackVolume = useRef(playbackVolume);
   const toggleMuted = useCallback(() => {
@@ -472,10 +484,77 @@ function App() {
   }, [isFileOpened]);
 
   const {
-    cutSegments, cutSegmentsHistory, createSegmentsFromKeyframes, shuffleSegments, detectBlackScenes, detectSilentScenes, detectSceneChanges, removeSegment, invertAllSegments, fillSegmentsGaps, combineOverlappingSegments, combineSelectedSegments, modifySelectedSegmentTimes, alignSegmentTimesToKeyframes, updateSegOrder, updateSegOrders, reorderSegsByStartTime, addSegment, setCutStart, setCutEnd, labelSegment, renameSegments, splitCurrentSegment, focusSegmentAtCursor, selectSegmentsAtCursor, createNumSegments, createFixedDurationSegments, createFixedByteSizedSegments, createRandomSegments, getSegEstimatedSize, haveInvalidSegs, currentSegIndexSafe, currentCutSeg, inverseCutSegments, clearSegments, clearSegColorCounter, loadCutSegments, setCutTime, setCurrentSegIndex, labelSelectedSegments, deselectAllSegments, selectAllSegments, selectOnlyCurrentSegment, toggleCurrentSegmentSelected, invertSelectedSegments, removeSelectedSegments, selectSegmentsByLabel, selectSegmentsByExpr, selectAllMarkers, mutateSegmentsByExpr, toggleSegmentSelected, selectOnlySegment, selectedSegments, segmentsOrInverse, segmentsToExport, duplicateCurrentSegment, duplicateSegment, updateSegAtIndex, findSegmentsAtCursor, maybeCreateFullLengthSegment, currentCutSegOrWholeTimeline, segColorCounter,
+    cutSegments, cutSegmentsHistory, createSegmentsFromKeyframes, shuffleSegments, detectBlackScenes, detectSilentScenes,
+    detectSceneChanges, removeSegment, invertAllSegments, fillSegmentsGaps, combineOverlappingSegments, combineSelectedSegments,
+    modifySelectedSegmentTimes, alignSegmentTimesToKeyframes, updateSegOrder, updateSegOrders, reorderSegsByStartTime,
+    addSegment, setCutStart, setCutEnd, labelSegment, renameSegments, splitCurrentSegment, focusSegmentAtCursor,
+    selectSegmentsAtCursor, createNumSegments, createFixedDurationSegments, createFixedByteSizedSegments, createRandomSegments,
+    getSegEstimatedSize, haveInvalidSegs, currentSegIndexSafe, currentCutSeg, inverseCutSegments, clearSegments,
+    clearSegColorCounter, loadCutSegments, setCutTime, setCurrentSegIndex, labelSelectedSegments, deselectAllSegments,
+    selectAllSegments, selectOnlyCurrentSegment, toggleCurrentSegmentSelected, invertSelectedSegments, removeSelectedSegments,
+    restoreCutSegments, replaceSelectedSegments, draftCut, clearDraft, selectSegmentsByLabel, selectSegmentsByExpr,
+    selectAllMarkers, mutateSegmentsByExpr, toggleSegmentSelected, selectOnlySegment, selectedSegments, segmentsOrInverse,
+    segmentsToExport, duplicateCurrentSegment, duplicateSegment, updateSegAtIndex, findSegmentsAtCursor,
+    maybeCreateFullLengthSegment, currentCutSegOrWholeTimeline, segColorCounter,
   } = useSegments({ filePath, workingRef, setWorking, setProgress, videoStream: activeVideoStream, fileDuration, getRelevantTime, maxLabelLength, checkFileOpened, invertCutSegments, segmentsToChaptersOnly, timecodePlaceholder, parseTimecode, appendFfmpegCommandLog, fileDurationNonZero, mainFileMeta: mainFileMeta?.ffprobeMeta, seekAbs, activeVideoStreamIndex, activeAudioStreamIndexes, handleError, showGenericDialog, simpleMode, ffmpegHwaccel });
 
   const { getEdlFilePath, getLegacyEdlFilePath, projectFileSavePath, getProjectFileSavePath } = useSegmentsAutoSave({ autoSaveProjectFile, storeProjectInWorkingDir, filePath, customOutDir, cutSegments });
+
+  const applyUndoRemoval = useCallback((snapshot: { filePath: string | undefined, segments: StateSegment[], currentSegIndex: number }) => {
+    if (snapshot.filePath !== filePath) return;
+    restoreCutSegments(snapshot.segments, snapshot.currentSegIndex);
+    setUndoRemoval(undefined);
+    window.clearTimeout(undoRemovalTimerRef.current);
+  }, [filePath, restoreCutSegments]);
+
+  const rememberUndoRemoval = useCallback((count: number) => {
+    const snapshot = { filePath, segments: cutSegments, currentSegIndex: currentSegIndexSafe };
+    setUndoRemoval(snapshot);
+    window.clearTimeout(undoRemovalTimerRef.current);
+    undoRemovalTimerRef.current = window.setTimeout(() => setUndoRemoval(undefined), 10000);
+
+    if (!hideAllNotifications) {
+      getSwal().toast.fire({
+        icon: 'info',
+        title: i18n.t('Removed {{count}} segments', { count }),
+        showConfirmButton: true,
+        confirmButtonText: i18n.t('Undo'),
+        timer: 8000,
+      }).then((result) => {
+        if (result.isConfirmed) applyUndoRemoval(snapshot);
+      }).catch(() => undefined);
+    }
+  }, [applyUndoRemoval, cutSegments, currentSegIndexSafe, filePath, hideAllNotifications]);
+
+  const undoRemovalNow = useCallback(() => {
+    if (undoRemoval != null) applyUndoRemoval(undoRemoval);
+  }, [applyUndoRemoval, undoRemoval]);
+
+  const removeSelectedSegmentsWithUndo = useCallback(() => {
+    if (selectedSegments.length === 0) return;
+    rememberUndoRemoval(selectedSegments.length);
+    removeSelectedSegments();
+  }, [rememberUndoRemoval, removeSelectedSegments, selectedSegments.length]);
+
+  const removeWholeSegmentWithUndo = useCallback((index: number) => {
+    if (cutSegments[index] == null) return;
+    rememberUndoRemoval(1);
+    removeSegment(index, true);
+  }, [cutSegments, rememberUndoRemoval, removeSegment]);
+
+  const clearSegmentsWithUndo = useCallback(() => {
+    if (cutSegments.length === 0) return;
+    rememberUndoRemoval(cutSegments.length);
+    clearSegments();
+  }, [clearSegments, cutSegments.length, rememberUndoRemoval]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setUndoRemoval(undefined);
+    window.clearTimeout(undoRemovalTimerRef.current);
+  }, [filePath]);
+
+  useEffect(() => () => window.clearTimeout(undoRemovalTimerRef.current), []);
 
   const { nonCopiedExtraStreams, exportExtraStreams, mainCopiedThumbnailStreams, numStreamsToCopy, toggleStripVideo, toggleStripAudio, toggleStripSubtitle, toggleStripThumbnail, toggleStripAll, copyStreamIdsByFile, setCopyStreamIdsByFile, copyFileStreams, mainCopiedStreams, setCopyStreamIdsForPath, toggleCopyStreamId, isCopyingStreamId, toggleCopyStreamIds, changeEnabledStreamsFilter, applyEnabledStreamsFilter, enabledStreamsFilter, toggleCopyAllStreamsForPath } = useStreamsMeta({ mainStreams, externalFilesMeta, filePath, autoExportExtraStreams, showGenericDialog });
 
@@ -719,7 +798,7 @@ function App() {
 
   const { thumbnailsSorted, setThumbnails } = useThumbnails({ filePath, zoomedDuration, zoomWindowStartTime, showThumbnails });
 
-  const { neighbouringKeyFrames, findNearestKeyFrameTime, readAllKeyframes, readKeyframesAround } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
+  const { neighbouringKeyFrames, findNearestKeyFrameTime, readAllKeyframes, readKeyframesAround, hasKeyframeRangeAround } = useKeyframes({ keyframesEnabled, filePath, commandedTime, videoStream: activeVideoStream, detectedFps, ffmpegExtractWindow, maxKeyframes, currentCutSegOrWholeTimeline, setWorking, setMaxKeyframes, handleError });
   const { waveforms, overviewWaveform, renderOverviewWaveform } = useWaveform({ filePath, relevantTime, waveformEnabled, audioStream: activeAudioStreams[0], ffmpegExtractWindow, fileDuration });
 
   const generateOverviewWaveform = useCallback(async () => {
@@ -1036,14 +1115,16 @@ function App() {
     if (sendErrorReport) openSendConcatReportDialogWithState(err, reportState);
   }, [fileFormat, openSendConcatReportDialogWithState]);
 
-  const generateCutFileNames = useCallback(async (template: string) => {
-    invariant(fileFormat != null && outputDir != null && filePath != null);
-    return generateCutFileNamesRaw({ fileDuration, exportCount, currentFileExportCount, segmentsToExport, template, formatTimecode, isCustomFormatSelected, fileFormat, sourceFile: { path: filePath, ...mainFileMeta }, outputDir, safeOutputFileName, maxLabelLength, outputFileNameMinZeroPadding });
+  const generateCutFileNames = useCallback(async (template: string, outDirOverride?: string) => {
+    const effectiveOutDir = outDirOverride ?? outputDir;
+    invariant(fileFormat != null && effectiveOutDir != null && filePath != null);
+    return generateCutFileNamesRaw({ fileDuration, exportCount, currentFileExportCount, segmentsToExport, template, formatTimecode, isCustomFormatSelected, fileFormat, sourceFile: { path: filePath, ...mainFileMeta }, outputDir: effectiveOutDir, safeOutputFileName, maxLabelLength, outputFileNameMinZeroPadding });
   }, [currentFileExportCount, exportCount, fileDuration, fileFormat, filePath, formatTimecode, isCustomFormatSelected, mainFileMeta, maxLabelLength, outputDir, outputFileNameMinZeroPadding, safeOutputFileName, segmentsToExport]);
 
-  const generateCutMergedFileNames = useCallback(async (template: string) => {
-    invariant(fileFormat != null && outputDir != null && filePath != null);
-    return generateCutMergedFileNamesRaw({ template, isCustomFormatSelected, fileFormat, sourceFile: { path: filePath, ...mainFileMeta }, outputDir, safeOutputFileName, maxLabelLength, exportCount, currentFileExportCount, segLabels: segmentsToExport.map((seg) => seg.name ?? '') });
+  const generateCutMergedFileNames = useCallback(async (template: string, outDirOverride?: string) => {
+    const effectiveOutDir = outDirOverride ?? outputDir;
+    invariant(fileFormat != null && effectiveOutDir != null && filePath != null);
+    return generateCutMergedFileNamesRaw({ template, isCustomFormatSelected, fileFormat, sourceFile: { path: filePath, ...mainFileMeta }, outputDir: effectiveOutDir, safeOutputFileName, maxLabelLength, exportCount, currentFileExportCount, segLabels: segmentsToExport.map((seg) => seg.name ?? '') });
   }, [currentFileExportCount, exportCount, fileFormat, filePath, isCustomFormatSelected, mainFileMeta, maxLabelLength, outputDir, safeOutputFileName, segmentsToExport]);
 
   const generateMergedFileNames = useCallback(async (params: GenerateMergedOutFileNamesParams) => (
@@ -1213,8 +1294,7 @@ function App() {
   const willMerge = segmentsToExport.length > 1 && autoMerge;
 
   const onExportConfirm = useCallback(async () => {
-    invariant(filePath != null && outputDir != null);
-    emitEvent({ eventName: 'export-start', path: filePath });
+    invariant(filePath != null);
 
     if (numStreamsToCopy === 0) {
       errorToast(i18n.t('No tracks selected for export'));
@@ -1225,6 +1305,18 @@ function App() {
       errorToast(i18n.t('Start time must be before end time'));
       return;
     }
+
+    let exportCustomOutDir = customOutDir;
+    if (exportCustomOutDir == null && recentCustomOutDirs.length === 0) {
+      const chosenOutDir = await askForOutDir(currentVaultDir ?? dirname(filePath));
+      if (chosenOutDir == null) return;
+      exportCustomOutDir = chosenOutDir;
+      setCustomOutDir(chosenOutDir);
+    }
+    const exportOutputDir = getOutDir(exportCustomOutDir, filePath);
+    if (exportOutputDir == null) return;
+
+    emitEvent({ eventName: 'export-start', path: filePath });
 
     setStreamsSelectorShown(false);
     setExportConfirmOpen(false);
@@ -1254,10 +1346,10 @@ function App() {
       // When deleting merged segments, use the default template so that we e.g. don't risk creating a folder structure
       // https://github.com/mifi/lossless-cut/issues/2637
       if (willMerge && autoDeleteMergedSegments) {
-        const generated = await generateCutFileNames(defaultCutFileTemplate);
+        const generated = await generateCutFileNames(defaultCutFileTemplate, exportOutputDir);
         cutFileNames = generated.fileNames;
       } else {
-        const generated = await generateCutFileNames(cutFileTemplateOrDefault);
+        const generated = await generateCutFileNames(cutFileTemplateOrDefault, exportOutputDir);
         cutFileNames = generated.fileNames;
         if (generated.problems.error != null) {
           console.warn('Output segments file name invalid, using default instead', generated.fileNames);
@@ -1268,8 +1360,8 @@ function App() {
 
       // throw (() => { const err = new Error('test'); err.code = 'ENOENT'; return err; })();
       const outFiles = await cutMultiple({
-        outputDir,
-        customOutDir,
+        outputDir: exportOutputDir,
+        customOutDir: exportCustomOutDir,
         outFormat: fileFormat,
         fileDuration,
         rotation: isRotationSet ? effectiveRotation : undefined,
@@ -1302,7 +1394,7 @@ function App() {
 
         const chapterNames = segmentsToChapters && !invertCutSegments ? segmentsToExport.map((s) => s.name) : undefined;
 
-        const { fileNames, problems } = await generateCutMergedFileNames(cutMergedFileTemplateOrDefault);
+        const { fileNames, problems } = await generateCutMergedFileNames(cutMergedFileTemplateOrDefault, exportOutputDir);
         if (problems.error != null) {
           console.warn('Merged file name invalid, using default instead', fileNames[0]);
           warnings.add(problems.error);
@@ -1311,10 +1403,10 @@ function App() {
 
         const [fileName] = fileNames;
         invariant(fileName != null);
-        mergedOutFilePath = getOutPath({ customOutDir, filePath, fileName });
+        mergedOutFilePath = getOutPath({ customOutDir: exportCustomOutDir, filePath, fileName });
 
         await concatCutSegments({
-          customOutDir,
+          customOutDir: exportCustomOutDir,
           outFormat: fileFormat,
           segmentPaths: outFiles.map((f) => f.path),
           ffmpegExperimental,
@@ -1346,7 +1438,7 @@ function App() {
         try {
           setProgress(undefined); // If extracting extra streams takes a long time, prevent loader from being stuck at 100%
           setWorking({ text: i18n.t('Extracting {{count}} unprocessable tracks', { count: nonCopiedExtraStreams.length }) });
-          await extractStreams({ customOutDir, streams: nonCopiedExtraStreams });
+          await extractStreams({ customOutDir: exportCustomOutDir, streams: nonCopiedExtraStreams });
           notices.add(i18n.t('Unprocessable streams were exported as separate files.'));
         } catch (err) {
           console.error('Extra stream export failed', err);
@@ -1413,7 +1505,27 @@ function App() {
       setWorking(undefined);
       setProgress(undefined);
     }
-  }, [filePath, numStreamsToCopy, haveInvalidSegs, workingRef, setWorking, segmentsToChaptersOnly, cutFileTemplateOrDefault, generateCutFileNames, cutMultiple, outputDir, customOutDir, fileFormat, fileDuration, isRotationSet, effectiveRotation, copyFileStreams, allFilesMeta, keyframeCut, segmentsToExport, shortestFlag, ffmpegExperimental, preserveMetadata, preserveMetadataOnMerge, preserveMovData, preserveChapters, movFastStart, avoidNegativeTs, exportParamsByFile, detectedFps, willMerge, enableOverwriteOutput, exportConfirmEnabled, mainFileFormat, mainStreams, exportExtraStreams, areWeCutting, simpleMode, prefersReducedMotion, cleanupChoices, hideAllNotifications, segmentsOrInverse.selected, t, cutMergedFileTemplateOrDefault, segmentsToChapters, invertCutSegments, generateCutMergedFileNames, concatCutSegments, autoDeleteMergedSegments, tryDeleteFiles, nonCopiedExtraStreams, extractStreams, askForCleanupChoices, cleanupFiles, showOsNotification, openCutFinishedDialog, handleExportFailed]);
+  }, [filePath, numStreamsToCopy, haveInvalidSegs, workingRef, setWorking, segmentsToChaptersOnly, cutFileTemplateOrDefault, generateCutFileNames, cutMultiple, customOutDir, recentCustomOutDirs, currentVaultDir, setCustomOutDir, fileFormat, fileDuration, isRotationSet, effectiveRotation, copyFileStreams, allFilesMeta, keyframeCut, segmentsToExport, shortestFlag, ffmpegExperimental, preserveMetadata, preserveMetadataOnMerge, preserveMovData, preserveChapters, movFastStart, avoidNegativeTs, exportParamsByFile, detectedFps, willMerge, enableOverwriteOutput, exportConfirmEnabled, mainFileFormat, mainStreams, exportExtraStreams, areWeCutting, simpleMode, prefersReducedMotion, cleanupChoices, hideAllNotifications, segmentsOrInverse.selected, t, cutMergedFileTemplateOrDefault, segmentsToChapters, invertCutSegments, generateCutMergedFileNames, concatCutSegments, autoDeleteMergedSegments, tryDeleteFiles, nonCopiedExtraStreams, extractStreams, askForCleanupChoices, cleanupFiles, showOsNotification, openCutFinishedDialog, handleExportFailed]);
+
+  const quickExportSegment = useCallback((index: number) => {
+    const segment = cutSegments[index];
+    if (segment == null) return;
+    selectOnlySegment(segment);
+    setCurrentSegIndex(index);
+    setQuickExportPending(true);
+  }, [cutSegments, selectOnlySegment, setCurrentSegIndex]);
+
+  useEffect(() => {
+    if (!quickExportPending) return;
+    if (segmentsToExport.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setQuickExportPending(false);
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setQuickExportPending(false);
+    onExportConfirm().catch(() => undefined);
+  }, [onExportConfirm, quickExportPending, segmentsToExport]);
 
   const onExportPress = useCallback(async () => {
     if (!filePath) return;
@@ -1421,14 +1533,16 @@ function App() {
     if (!exportConfirmEnabled || exportConfirmOpen) {
       await onExportConfirm();
     } else {
+      setExportDialogMode('export');
       setExportConfirmOpen(true);
       setStreamsSelectorShown(false);
     }
   }, [filePath, exportConfirmEnabled, exportConfirmOpen, onExportConfirm]);
 
-  // 第 44 轮：右栏导出页「详细设置」始终打开选项弹窗，「快速导出」直接按当前设置导出。
+  // 第 52 轮：右栏「详细设置」只保存设置（确认关闭），顶栏导出仍保留导出按钮。
   const openExportDetails = useCallback(() => {
     if (!filePath) return;
+    setExportDialogMode('settings');
     setExportConfirmOpen(true);
     setStreamsSelectorShown(false);
   }, [filePath]);
@@ -1760,21 +1874,58 @@ function App() {
   const toggleLastCommands = useCallback(() => setLastCommandsVisible((val) => !val), []);
   const toggleSettings = useCallback(() => setSettingsVisible((val) => !val), []);
 
+  const keyframeSeekBusyRef = useRef(false);
+
   const seekClosestKeyframe = useCallback(async (direction: number) => {
+    if (filePath == null) return;
+
     const sigma = detectedFps ? (1 / detectedFps) : 0.1; // because we don't want it to find the keyframe we're currently at.
     const centerTime = getRelevantTime();
-    const targetTime = centerTime + direction * sigma;
 
-    let time = findNearestKeyFrameTime({ time: targetTime, direction });
-    if (time == null && filePath != null && activeVideoStream != null) {
-      // keyframesEnabled=false 时不会后台读取；按关键帧跳转时再按需读一次
-      const frames = await readKeyframesAround(centerTime);
-      time = findNearestKeyFrameTimeRaw({ frames, time: targetTime, direction });
+    if (direction < 0 && centerTime <= 0) {
+      seekAbs(0);
+      return;
+    }
+    if (direction > 0 && fileDuration != null && centerTime >= fileDuration) {
+      seekAbs(fileDuration);
+      return;
     }
 
-    if (time == null) return;
+    const targetTime = centerTime + direction * sigma;
+
+    if (activeVideoStream == null) {
+      seekRel(direction * keyframeSeekFallback);
+      return;
+    }
+
+    const windowHalf = ffmpegExtractWindow / 2;
+    const isCovered = hasKeyframeRangeAround(targetTime);
+    const getLocalFrames = (frames: Frame[]) => frames.filter((frame) => (
+      frame.keyframe && frame.time >= centerTime - windowHalf && frame.time <= centerTime + windowHalf
+    ));
+
+    let time = isCovered
+      ? findNearestKeyFrameTimeRaw({ frames: getLocalFrames(neighbouringKeyFrames), time: targetTime, direction })
+      : undefined;
+
+    if (time == null && !isCovered) {
+      // keyframesEnabled=false 时不会后台读取；按关键帧跳转时再按需读一次
+      if (keyframeSeekBusyRef.current) return;
+      keyframeSeekBusyRef.current = true;
+      try {
+        const frames = await readKeyframesAround(centerTime);
+        time = findNearestKeyFrameTimeRaw({ frames: getLocalFrames(frames), time: targetTime, direction });
+      } finally {
+        keyframeSeekBusyRef.current = false;
+      }
+    }
+
+    if (time == null) {
+      seekRel(direction * keyframeSeekFallback);
+      return;
+    }
     seekAbs(time);
-  }, [activeVideoStream, detectedFps, filePath, findNearestKeyFrameTime, getRelevantTime, readKeyframesAround, seekAbs]);
+  }, [activeVideoStream, detectedFps, fileDuration, filePath, getRelevantTime, hasKeyframeRangeAround, neighbouringKeyFrames, readKeyframesAround, seekAbs, seekRel]);
 
   const onTimelineWheel = useTimelineScroll({ wheelSensitivity, mouseWheelZoomModifierKey, mouseWheelFrameSeekModifierKey, mouseWheelKeyframeSeekModifierKey, invertTimelineScroll, zoomRel, seekRel, shortStep, seekClosestKeyframe });
 
@@ -1819,7 +1970,6 @@ function App() {
   // 第 40 轮：图片查看器。媒体状态保留，图片作为独立标签页叠加显示。
   const openImageFile = useCallback((path: string, tabMode: OpenTabMode = 'replace') => {
     setImagePath(path);
-    setRightView('image');
     if (playingRef.current) pause();
 
     setSessionTabs((prev) => {
@@ -1847,6 +1997,18 @@ function App() {
     if (imagePath != null) showEntryInFolder(imagePath);
   }, [imagePath]);
 
+  const copyActivePath = useCallback(async () => {
+    const path = imagePath ?? filePath;
+    if (path == null) return;
+    await copyEntryPath(path);
+    getSwal().toast.fire({ title: t('Path copied'), timer: 2000, showConfirmButton: false });
+  }, [filePath, imagePath, t]);
+
+  const showActiveInFolder = useCallback(() => {
+    const path = imagePath ?? filePath;
+    if (path != null) showEntryInFolder(path);
+  }, [filePath, imagePath]);
+
   const reloadImage = useCallback(() => {
     setImageInfo(undefined);
     setImageCacheBuster((value) => value + 1);
@@ -1861,11 +2023,9 @@ function App() {
     if (workingRef.current) return;
     if (filePath === path) {
       setImagePath(undefined);
-      setRightView('segments');
       return;
     }
     setImagePath(undefined);
-    setRightView('segments');
     setWorking({ text: i18n.t('Loading file') });
     try {
       await withErrorHandling(async () => {
@@ -2352,7 +2512,6 @@ function App() {
             setImagePath(undefined);
             setImageInfo(undefined);
             setImageSize(undefined);
-            setRightView('segments');
           }
 
           setSessionTabs((prev) => prev.filter((tab) => !isSameOrInsidePath(path, tab.path)));
@@ -2380,10 +2539,16 @@ function App() {
     if (startupRestoredRef.current) return;
     startupRestoredRef.current = true;
     if (!startupSession?.dir) return;
+    sendRendererMark('session-restore-start');
     (async () => {
       try {
+        sendRendererMark('vault-scan-start');
         const { folders, files, images, truncated } = await listVaultEntries(startupSession.dir!);
-        if (folders.length === 0 && files.length === 0 && images.length === 0) return;
+        sendRendererMark('vault-scan-end');
+        if (folders.length === 0 && files.length === 0 && images.length === 0) {
+          sendRendererMark('session-restore-end');
+          return;
+        }
         setVaultFolders(folders);
         setVaultTruncated(truncated);
         setBatchFiles([...files, ...images].map((path) => ({ path, name: basename(path) })));
@@ -2393,8 +2558,10 @@ function App() {
           return next.length === prev.length ? prev : next;
         });
         setCurrentVaultDir(startupSession.dir);
+        sendRendererMark('session-restore-end');
       } catch {
-        // 目录不在了（移动硬盘拔了 / 改名）：安静吞掉，下次启动会重新弹管理仓库
+        // 目录不存在/移动硬盘拔掉 / 权限问题：下次启动重新弹管理仓库
+        sendRendererMark('session-restore-end');
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2659,7 +2826,7 @@ function App() {
       batchOpenNextFile: () => batchFileJump(1, true),
       batchOpenSelectedFile,
       closeBatch,
-      removeCurrentSegment: () => removeSegment(currentSegIndexSafe, true),
+      removeCurrentSegment: () => removeWholeSegmentWithUndo(currentSegIndexSafe),
       removeCurrentCutpoint: () => removeSegment(currentSegIndexSafe),
       undo: () => cutSegmentsHistory.back(),
       redo: () => cutSegmentsHistory.forward(),
@@ -2681,7 +2848,7 @@ function App() {
       createRandomSegments,
       alignSegmentTimesToKeyframes,
       shuffleSegments,
-      clearSegments,
+      clearSegments: clearSegmentsWithUndo,
       toggleSegmentsList,
       toggleStreamsSelector,
       extractAllStreams,
@@ -2704,7 +2871,7 @@ function App() {
       editCurrentSegmentTags,
       toggleCurrentSegmentSelected,
       invertSelectedSegments,
-      removeSelectedSegments,
+      removeSelectedSegments: removeSelectedSegmentsWithUndo,
       fixInvalidDuration: tryFixInvalidDuration,
       decimate: tryDecimate,
       shiftAllSegmentTimes,
@@ -2745,7 +2912,7 @@ function App() {
     };
 
     return ret;
-  }, [togglePlaySelectedSegments, toggleLoopSelectedSegments, pause, timelineToggleComfortZoom, captureSnapshot, captureSnapshotAsCoverArt, captureSnapshotToClipboard, setCutStart, setCutEnd, cleanupFilesDialog, splitCurrentSegment, focusSegmentAtCursor, selectSegmentsAtCursor, increaseRotation, jumpCutStart, jumpCutEnd, jumpTimelineStart, jumpTimelineEnd, batchOpenSelectedFile, closeBatch, addSegment, duplicateCurrentSegment, toggleLastCommands, extractCurrentSegmentFramesAsImages, extractSelectedSegmentsFramesAsImages, reorderSegsByStartTime, invertAllSegments, fillSegmentsGaps, combineOverlappingSegments, combineSelectedSegments, createFixedDurationSegments, createNumSegments, createFixedByteSizedSegments, createRandomSegments, alignSegmentTimesToKeyframes, shuffleSegments, clearSegments, toggleSegmentsList, toggleStreamsSelector, extractAllStreams, convertFormatBatch, concatBatch, toggleCaptureFormat, toggleStripAudio, toggleStripVideo, toggleStripSubtitle, toggleStripThumbnail, toggleStripAll, toggleDarkMode, askStartTimeOffset, deselectAllSegments, selectAllSegments, selectOnlyCurrentSegment, editCurrentSegmentTags, toggleCurrentSegmentSelected, invertSelectedSegments, removeSelectedSegments, tryFixInvalidDuration, tryDecimate, shiftAllSegmentTimes, toggleMuted, copySegmentsToClipboard, handleShowStreamsSelectorClick, openFilesDialog, openDirDialog, toggleSettings, detectBlackScenes, detectSilentScenes, detectSceneChanges, readAllKeyframes, createSegmentsFromKeyframes, toggleWaveformMode, toggleShowThumbnails, toggleShowKeyframes, showIncludeExternalStreamsDialog, toggleFullscreenVideo, selectAllMarkers, selectSegmentsByLabel, selectSegmentsByExpr, labelSelectedSegments, mutateSegmentsByExpr, toggleKeyboardShortcuts, generateOverviewWaveform, checkFileOpened, cutSegments, seekRel, keyboardSeekAccFactor, togglePlay, play, userChangePlaybackRate, goToTimecode, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, seekRelPercent, seekClosestKeyframe, shortStep, jumpSeg, zoomRel, batchFileJump, removeSegment, currentSegIndexSafe, cutSegmentsHistory, labelSegment, onExportPress, userHtml5ifyCurrentFile, toggleKeyframeCut, applyEnabledStreamsFilter, setPlaybackVolume, commandedTimeRef, closeFileWithConfirm, openSendReportDialogWithState]);
+  }, [togglePlaySelectedSegments, toggleLoopSelectedSegments, pause, timelineToggleComfortZoom, captureSnapshot, captureSnapshotAsCoverArt, captureSnapshotToClipboard, setCutStart, setCutEnd, cleanupFilesDialog, splitCurrentSegment, focusSegmentAtCursor, selectSegmentsAtCursor, increaseRotation, jumpCutStart, jumpCutEnd, jumpTimelineStart, jumpTimelineEnd, batchOpenSelectedFile, closeBatch, addSegment, duplicateCurrentSegment, toggleLastCommands, extractCurrentSegmentFramesAsImages, extractSelectedSegmentsFramesAsImages, reorderSegsByStartTime, invertAllSegments, fillSegmentsGaps, combineOverlappingSegments, combineSelectedSegments, createFixedDurationSegments, createNumSegments, createFixedByteSizedSegments, createRandomSegments, alignSegmentTimesToKeyframes, shuffleSegments, clearSegmentsWithUndo, toggleSegmentsList, toggleStreamsSelector, extractAllStreams, convertFormatBatch, concatBatch, toggleCaptureFormat, toggleStripAudio, toggleStripVideo, toggleStripSubtitle, toggleStripThumbnail, toggleStripAll, toggleDarkMode, askStartTimeOffset, deselectAllSegments, selectAllSegments, selectOnlyCurrentSegment, editCurrentSegmentTags, toggleCurrentSegmentSelected, invertSelectedSegments, removeSelectedSegmentsWithUndo, removeWholeSegmentWithUndo, tryFixInvalidDuration, tryDecimate, shiftAllSegmentTimes, toggleMuted, copySegmentsToClipboard, handleShowStreamsSelectorClick, openFilesDialog, openDirDialog, toggleSettings, detectBlackScenes, detectSilentScenes, detectSceneChanges, readAllKeyframes, createSegmentsFromKeyframes, toggleWaveformMode, toggleShowThumbnails, toggleShowKeyframes, showIncludeExternalStreamsDialog, toggleFullscreenVideo, selectAllMarkers, selectSegmentsByLabel, selectSegmentsByExpr, labelSelectedSegments, mutateSegmentsByExpr, toggleKeyboardShortcuts, generateOverviewWaveform, checkFileOpened, cutSegments, seekRel, keyboardSeekAccFactor, togglePlay, play, userChangePlaybackRate, goToTimecode, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, seekRelPercent, seekClosestKeyframe, shortStep, jumpSeg, zoomRel, batchFileJump, removeSegment, currentSegIndexSafe, cutSegmentsHistory, labelSegment, onExportPress, userHtml5ifyCurrentFile, toggleKeyframeCut, applyEnabledStreamsFilter, setPlaybackVolume, commandedTimeRef, closeFileWithConfirm, openSendReportDialogWithState]);
 
   const getKeyboardAction = useCallback((action: MainKeyboardAction) => {
     if (isImageActive) return () => undefined;
@@ -2774,6 +2941,7 @@ function App() {
     // eslint-disable-next-line unicorn/prefer-add-event-listener
     document.ondragend = dragPreventer;
 
+    sendRendererMark('app-mount');
     ipcRenderer.send('renderer-ready');
   }, []);
 
@@ -3187,7 +3355,6 @@ function App() {
 
       const neighbor = sessionTabs[tabIndex + 1] ?? sessionTabs[tabIndex - 1];
       setImagePath(undefined);
-      setRightView('segments');
       if (neighbor != null) {
         if (isImagePath(neighbor.path)) openImageFile(neighbor.path, 'switch');
         else await batchOpenSingleFile(neighbor.path, 'switch');
@@ -3216,7 +3383,6 @@ function App() {
       return;
     }
     setImagePath(undefined);
-    setRightView('segments');
     batchOpenSingleFile(path, 'switch');
   }, [batchOpenSingleFile, openImageFile]);
 
@@ -3277,11 +3443,16 @@ function App() {
         addSegment={addSegment}
         onDuplicateSegmentClick={duplicateSegment}
         removeSegment={removeSegment}
-        onRemoveSelected={removeSelectedSegments}
+        onRemoveWholeWithUndo={removeWholeSegmentWithUndo}
+        onQuickExportForIndex={quickExportSegment}
+        draftCut={draftCut}
+        onClearDraft={clearDraft}
+        exportSegments={segmentsToExport}
         splitCurrentSegment={splitCurrentSegment}
-        selectedSegments={segmentsOrInverse.selected}
+        selectedSegments={selectedSegments}
         onSelectSingleSegment={selectOnlySegment}
         onToggleSegmentSelected={toggleSegmentSelected}
+        onReplaceSelectedSegments={replaceSelectedSegments}
         onDeselectAllSegments={deselectAllSegments}
         onSelectAllSegments={selectAllSegments}
         onInvertSelectedSegments={invertSelectedSegments}
@@ -3304,6 +3475,48 @@ function App() {
     );
   }
 
+  function renderRightPanelBody() {
+    if (effectiveRightView === 'details') {
+      if (imagePath != null) return <ImageInfoPanel filePath={imagePath} info={imageInfo} size={imageSize} />;
+      if (isFileOpened && filePath != null) {
+        return (
+          <VideoInfoPanel
+            filePath={filePath}
+            stats={mainFileMeta?.stats}
+            ffprobeMeta={mainFileMeta?.ffprobeMeta}
+            detectedFps={detectedFps}
+            fileDuration={fileDuration}
+            formatTimecode={formatTimecode}
+          />
+        );
+      }
+      return <RightPanelEmpty />;
+    }
+
+    if (!isFileOpened || filePath == null) return <RightPanelEmpty />;
+    return (
+      <div className="right-panel-export">
+        {renderSegmentList()}
+        <div className="right-panel-export-actions no-user-select">
+          <button
+            type="button"
+            className="mod-cta right-panel-export-action"
+            onClick={() => { onExportConfirm().catch(() => undefined); }}
+          >
+            {t('Quick export')}
+          </button>
+          <button
+            type="button"
+            className="mod-secondary right-panel-export-action"
+            onClick={openExportDetails}
+          >
+            {t('Detailed settings')}…
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion={reducedMotion}>
       <AppContext.Provider value={appContext}>
@@ -3316,7 +3529,7 @@ function App() {
                 onToggleLeftBar={toggleLeftBar}
                 rightBarVisible={showRightBar}
                 onToggleRightBar={toggleSegmentsList}
-                rightView={rightView}
+                rightView={effectiveRightView}
                 onRightViewChange={setRightView}
                 imageActive={isImageActive}
                 tabs={sessionTabs}
@@ -3391,6 +3604,7 @@ function App() {
                   {imagePath != null ? (
                     <ImagePanelHeader
                       filePath={imagePath}
+                      rootDir={breadcrumbRootDir}
                       info={imageInfo}
                       size={imageSize}
                       onCopyPath={() => { copyImagePath().catch(() => undefined); }}
@@ -3400,6 +3614,7 @@ function App() {
                   ) : (
                     <MainPanelHeader
                       filePath={filePath}
+                      rootDir={breadcrumbRootDir}
                       isFileOpened={isFileOpened}
                       hasVideo={hasVideo}
                       hasAudio={hasAudio}
@@ -3551,7 +3766,12 @@ function App() {
                       seekAbs={seekAbs}
                       fileDurationNonZero={fileDurationNonZero}
                       cutSegments={cutSegments}
-                      setCurrentSegIndex={setCurrentSegIndex}
+                      draftCut={draftCut}
+                      setCurrentSegIndex={(index) => {
+                        setCurrentSegIndex(index);
+                        const segment = cutSegments[index];
+                        if (segment != null) selectOnlySegment(segment);
+                      }}
                       currentSegIndexSafe={currentSegIndexSafe}
                       currentCutSeg={currentCutSeg}
                       inverseCutSegments={inverseCutSegments}
@@ -3595,56 +3815,27 @@ function App() {
                 {showRightBar && (
                 <div className="right-panel-shell" style={{ width: rightW }}>
                   <RightPanelSubBar
-                    view={rightView}
+                    view={effectiveRightView}
+                    isImage={imagePath != null}
                     isFileOpened={isFileOpened}
-                    selectedCount={segmentsOrInverse.selected.length}
-                    onRemoveSelected={removeSelectedSegments}
+                    selectedCount={selectedSegments.length}
+                    onRemoveSelected={removeSelectedSegmentsWithUndo}
                     onSelectAll={selectAllSegments}
                     onDeselectAll={deselectAllSegments}
                     onInvertSelected={invertSelectedSegments}
-                    onClearSegments={clearSegments}
+                    onClearSegments={clearSegmentsWithUndo}
+                    onUndoRemove={undoRemovalNow}
+                    canUndoRemove={undoRemoval != null}
                     onCapture={captureSnapshot}
                     onCaptureToClipboard={captureSnapshotToClipboard}
                     onCaptureAsCoverArt={captureSnapshotAsCoverArt}
-                    onCopyPath={() => { copyImagePath().catch(() => undefined); }}
-                    onShowInFolder={showImageInFolder}
+                    onCopyPath={() => { copyActivePath().catch(() => undefined); }}
+                    onShowInFolder={showActiveInFolder}
                     onReloadImage={reloadImage}
                   />
 
                   <div className="right-panel-body">
-                    {rightView === 'image' && (
-                      imagePath != null
-                        ? <ImageInfoPanel filePath={imagePath} info={imageInfo} size={imageSize} />
-                        : <RightPanelEmpty />
-                    )}
-
-                    {(rightView === 'segments' || rightView === 'snapshots') && (
-                      isFileOpened && filePath != null ? renderSegmentList() : <RightPanelEmpty />
-                    )}
-
-                    {rightView === 'export' && (
-                      isFileOpened && filePath != null ? (
-                        <div className="right-panel-export">
-                          {renderSegmentList()}
-                          <div className="right-panel-export-actions no-user-select">
-                            <button
-                              type="button"
-                              className="mod-cta right-panel-export-action"
-                              onClick={() => { onExportConfirm().catch(() => undefined); }}
-                            >
-                              {t('Quick export')}
-                            </button>
-                            <button
-                              type="button"
-                              className="mod-secondary right-panel-export-action"
-                              onClick={openExportDetails}
-                            >
-                              {t('Detailed settings')}…
-                            </button>
-                          </div>
-                        </div>
-                      ) : <RightPanelEmpty />
-                    )}
+                    {renderRightPanelBody()}
                   </div>
                 </div>
                 )}
@@ -3656,7 +3847,7 @@ function App() {
 
               {exportConfirmOpen && (
                 <Suspense fallback={null}>
-                  <LazyExportConfirm areWeCutting={areWeCutting} segmentsOrInverse={segmentsOrInverse} segmentsToExport={segmentsToExport} willMerge={willMerge} visible={exportConfirmOpen} onClosePress={closeExportConfirm} onExportConfirm={onExportConfirm} renderOutFmt={renderOutFmt} outputDir={outputDir} numStreamsTotal={numStreamsTotal} numStreamsToCopy={numStreamsToCopy} onShowStreamsSelectorClick={handleShowStreamsSelectorClick} outFormat={fileFormat} cutFileTemplate={cutFileTemplateOrDefault} cutMergedFileTemplate={cutMergedFileTemplateOrDefault} generateCutFileNames={generateCutFileNames} generateCutMergedFileNames={generateCutMergedFileNames} currentSegIndexSafe={currentSegIndexSafe} mainCopiedThumbnailStreams={mainCopiedThumbnailStreams} hvc1NeededStreams={hvc1NeededStreams} autoHvc1AppliedCount={autoHvc1AppliedCount} needSmartCut={needSmartCut} isEncoding={isEncoding} encBitrate={encBitrate} setEncBitrate={setEncBitrate} outputPlaybackRate={outputPlaybackRate} lossyMode={lossyMode} neighbouringKeyFrames={neighbouringKeyFrames} findNearestKeyFrameTime={findNearestKeyFrameTime} formatTimecode={formatTimecode} onRemuxCurrentFile={() => { closeExportConfirm(); openRemuxCurrentFile(); }} />
+                  <LazyExportConfirm areWeCutting={areWeCutting} segmentsOrInverse={segmentsOrInverse} segmentsToExport={segmentsToExport} willMerge={willMerge} visible={exportConfirmOpen} mode={exportDialogMode} onClosePress={closeExportConfirm} onExportConfirm={onExportConfirm} renderOutFmt={renderOutFmt} outputDir={outputDir} numStreamsTotal={numStreamsTotal} numStreamsToCopy={numStreamsToCopy} onShowStreamsSelectorClick={handleShowStreamsSelectorClick} outFormat={fileFormat} cutFileTemplate={cutFileTemplateOrDefault} cutMergedFileTemplate={cutMergedFileTemplateOrDefault} generateCutFileNames={generateCutFileNames} generateCutMergedFileNames={generateCutMergedFileNames} currentSegIndexSafe={currentSegIndexSafe} mainCopiedThumbnailStreams={mainCopiedThumbnailStreams} hvc1NeededStreams={hvc1NeededStreams} autoHvc1AppliedCount={autoHvc1AppliedCount} needSmartCut={needSmartCut} isEncoding={isEncoding} encBitrate={encBitrate} setEncBitrate={setEncBitrate} outputPlaybackRate={outputPlaybackRate} lossyMode={lossyMode} neighbouringKeyFrames={neighbouringKeyFrames} findNearestKeyFrameTime={findNearestKeyFrameTime} formatTimecode={formatTimecode} />
                 </Suspense>
               )}
 

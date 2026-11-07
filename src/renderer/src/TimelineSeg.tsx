@@ -2,7 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import type { MotionStyle } from 'motion/react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { ColorInstance } from 'color';
-import { SaveIcon, TrashIcon } from './custom/lucide-icons';
+import { TrashIcon } from './custom/lucide-icons';
 
 import useUserSettings from './hooks/useUserSettings';
 import { useSegColors } from './contexts';
@@ -184,16 +184,6 @@ function Segment({
             style={{ flexShrink: 1 }}
           >
             <TrashIcon style={{ display: 'block', width: '100%', minWidth: '.4em', color: 'white', marginRight: '.1em' }} />
-          </motion.div>
-        )}
-        {!invertCutSegments && !seg.name && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            exit={{ scale: 0 }}
-            style={{ flexShrink: 1 }}
-          >
-            <SaveIcon style={{ display: 'block', width: '100%', minWidth: '.4em', color: 'white', marginRight: '.1em' }} />
           </motion.div>
         )}
       </AnimatePresence>

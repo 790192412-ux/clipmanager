@@ -1,3 +1,4 @@
+import getFileExtension from '../util/fileExtension';
 import { join } from '../util/path';
 
 const { readdir } = window.require('node:fs/promises');
@@ -31,21 +32,18 @@ export interface VaultEntries {
 const compareName = (a: string, b: string) => a.localeCompare(b, 'en-US', { numeric: true });
 
 export function isImagePath(path: string) {
-  const dot = path.lastIndexOf('.');
-  if (dot <= 0 || dot === path.length - 1) return false;
-  return IMAGE_EXTENSIONS.has(path.slice(dot + 1).toLowerCase());
+  const extension = getFileExtension(path);
+  return extension != null && IMAGE_EXTENSIONS.has(extension);
 }
 
 function isMediaFile(name: string) {
-  const dot = name.lastIndexOf('.');
-  if (dot <= 0 || dot === name.length - 1) return false;
-  return MEDIA_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+  const extension = getFileExtension(name);
+  return extension != null && MEDIA_EXTENSIONS.has(extension);
 }
 
 function isImageFile(name: string) {
-  const dot = name.lastIndexOf('.');
-  if (dot <= 0 || dot === name.length - 1) return false;
-  return IMAGE_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+  const extension = getFileExtension(name);
+  return extension != null && IMAGE_EXTENSIONS.has(extension);
 }
 
 /** 递归列当前仓库：所有文件夹（含空文件夹）+ 视频/音频文件。
@@ -71,7 +69,9 @@ export async function listVaultEntries(root: string): Promise<VaultEntries> {
     }
 
     for (const entry of entries) {
-      if (!entry.name.startsWith('.') && !entry.isSymbolicLink()) {
+      // 允许 .mp4 / .png 这类「主文件名为空」的媒体文件，其余隐藏项仍然跳过。
+      const isEmptyNameFile = entry.isFile() && entry.name.lastIndexOf('.') === 0;
+      if (!entry.isSymbolicLink() && (!entry.name.startsWith('.') || isEmptyNameFile)) {
         const absPath = join(dir, entry.name);
 
         if (entry.isDirectory()) {

@@ -26,7 +26,6 @@ import ExportDialog from '../custom/ExportDialog';
 import type { LossyMode } from '../../../main';
 import type { Frame } from '../ffmpeg';
 import type { FindNearestKeyframeTime } from '../hooks/useKeyframes';
-import OutDirSelector from './OutDirSelector';
 import mainApi from '../mainApi';
 import { SettingGroup, SettingItem } from '../custom/SettingItem';
 
@@ -118,6 +117,7 @@ function ExportConfirm({
   segmentsToExport,
   willMerge,
   visible,
+  mode,
   onClosePress,
   onExportConfirm,
   outFormat,
@@ -144,12 +144,12 @@ function ExportConfirm({
   neighbouringKeyFrames,
   findNearestKeyFrameTime,
   formatTimecode,
-  onRemuxCurrentFile,
 } : {
   areWeCutting: boolean,
   segmentsToExport: SegmentToExport[],
   willMerge: boolean,
   visible: boolean,
+  mode: 'export' | 'settings',
   onClosePress: () => void,
   onExportConfirm: () => void,
   outFormat: string | undefined,
@@ -176,7 +176,6 @@ function ExportConfirm({
   neighbouringKeyFrames: Frame[],
   findNearestKeyFrameTime: FindNearestKeyframeTime,
   formatTimecode: FormatTimecode,
-  onRemuxCurrentFile: () => void,
 }) {
   const { t } = useTranslation();
 
@@ -312,7 +311,7 @@ function ExportConfirm({
   return (
     <ExportDialog
       visible={visible}
-      title={t('Export options')}
+      title={mode === 'settings' ? t('Detailed settings') : t('Export options')}
       onClosePress={onClosePress}
       navItems={navItems}
       activeNav={activeSection}
@@ -333,18 +332,21 @@ function ExportConfirm({
       footer={(
         <>
           <div className="lb-export-footer-spacer" />
-          <button type="button" className="lb-export-remux-btn" onClick={onRemuxCurrentFile}>
-            {t('Only remux (no cutting)…')}
-          </button>
           <button type="button" className="mod-secondary lb-export-cancel" onClick={onClosePress}>
             {t('Cancel')}
           </button>
-          <ExportButton
-            segmentsToExport={segmentsToExport}
-            areWeCutting={areWeCutting}
-            onClick={withBlur(() => onExportConfirm())}
-            style={{ height: 32, padding: '0 14px', fontSize: 13, boxSizing: 'border-box' }}
-          />
+          {mode === 'settings' ? (
+            <button type="button" className="mod-cta" onClick={onClosePress} style={{ height: 32, padding: '0 14px', fontSize: 13 }}>
+              {t('Confirm')}
+            </button>
+          ) : (
+            <ExportButton
+              segmentsToExport={segmentsToExport}
+              areWeCutting={areWeCutting}
+              onClick={withBlur(() => onExportConfirm())}
+              style={{ height: 32, padding: '0 14px', fontSize: 13, boxSizing: 'border-box' }}
+            />
+          )}
         </>
       )}
     >
@@ -409,14 +411,12 @@ function ExportConfirm({
           </SettingItem>
 
           <SettingItem name={t('Save output to path:')}>
-            <OutDirSelector>
-              <HighlightedText
-                role="button"
-                style={{ display: 'inline-block', maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', wordBreak: 'break-all', cursor: 'pointer' }}
-              >
-                {outputDir}
-              </HighlightedText>
-            </OutDirSelector>
+            <span
+              title={outputDir}
+              style={{ display: 'inline-block', maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', wordBreak: 'break-all', color: 'var(--text-muted)' }}
+            >
+              {outputDir}
+            </span>
           </SettingItem>
 
           <SettingItem

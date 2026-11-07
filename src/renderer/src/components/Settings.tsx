@@ -306,6 +306,19 @@ function Settings({
             </SettingItem>
 
             <SettingItem
+              name={t('Working directory')}
+              description={t('This is where working files and exported files are stored.')}
+            >
+              <Truncated maxWidth="15em">{customOutDir}</Truncated>
+              <OutDirSelector>
+                <Button>
+                  {customOutDir ? <FolderIcon style={{ marginRight: '.3em', verticalAlign: 'middle' }} /> : <FileIcon style={{ marginRight: '.3em', verticalAlign: 'middle' }} />}
+                  {customOutDir ? t('Custom working directory') : t('Same directory as input file')}...
+                </Button>
+              </OutDirSelector>
+            </SettingItem>
+
+            <SettingItem
               name={t('Show export options screen before exporting?')}
               description={t('This gives you an overview of the export and allows you to customise more parameters before exporting, like changing the output file name.')}
             >
@@ -365,19 +378,6 @@ function Settings({
               <Button onClick={() => setInvertCutSegments((v) => !v)}>
                 <FlipHorizontalIcon style={{ verticalAlign: 'middle', marginRight: '.3em', color: invertCutSegments ? dangerColor : undefined }} /> {invertCutSegments ? t('Remove') : t('Keep')}
               </Button>
-            </SettingItem>
-
-            <SettingItem
-              name={t('Working directory')}
-              description={t('This is where working files and exported files are stored.')}
-            >
-              <Truncated maxWidth="15em">{customOutDir}</Truncated>
-              <OutDirSelector>
-                <Button>
-                  {customOutDir ? <FolderIcon style={{ marginRight: '.3em', verticalAlign: 'middle' }} /> : <FileIcon style={{ marginRight: '.3em', verticalAlign: 'middle' }} />}
-                  {customOutDir ? t('Custom working directory') : t('Same directory as input file')}...
-                </Button>
-              </OutDirSelector>
             </SettingItem>
 
             {/* P1.5：从顶栏搬进来的三个配置项 */}
@@ -483,15 +483,6 @@ function Settings({
               />
             </SettingItem>
 
-            <SettingItem
-              name={t('Working directory')}
-              description={t('Remux output is saved here. If not set, it is saved next to the source file.')}
-            >
-              <Truncated maxWidth="15em">{customOutDir}</Truncated>
-              <OutDirSelector>
-                <Button>{customOutDir ? t('Custom working directory') : t('Same directory as input file')}...</Button>
-              </OutDirSelector>
-            </SettingItem>
           </SettingGroup>
         </section>
 

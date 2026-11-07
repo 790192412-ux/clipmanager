@@ -92,7 +92,6 @@ function TitleBar({
           <SidebarToggleIcon side="right" open={rightBarVisible} size={16} />
         </button>
 
-        {/* 第 37 轮：右栏页签回到顶栏，和折叠按钮同排；收起右栏时页签一起消失 */}
         {rightBarVisible && (
           <div className="right-head">
             <RightPanelTabs view={rightView} onViewChange={onRightViewChange} imageOnly={imageActive} />

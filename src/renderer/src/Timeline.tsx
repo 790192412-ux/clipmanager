@@ -1,5 +1,5 @@
 import type { MutableRefObject, CSSProperties, WheelEventHandler, MouseEventHandler } from 'react';
-import { memo, useRef, useMemo, useCallback, useEffect } from 'react';
+import { memo, useRef, useMemo, useCallback, useEffect, useState } from 'react';
 import { motion, useMotionValue, useSpring } from 'motion/react';
 import debounce from 'lodash/debounce';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { ChevronDownIcon, ChevronUpIcon } from './custom/lucide-icons';
 
 import TimelineSeg from './TimelineSeg';
 import BetweenSegments from './BetweenSegments';
-import useContextMenu from './hooks/useContextMenu';
+import LbMenu from './custom/LbMenu';
 import useUserSettings from './hooks/useUserSettings';
 
 import styles from './Timeline.module.css';
@@ -87,6 +87,77 @@ const CommandedTime = memo(({ commandedTimePercent }: { commandedTimePercent: st
 
 const timelineHeight = 24;
 
+const draftMarkerStyle: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  width: 2,
+  marginLeft: -1,
+  backgroundColor: 'var(--interactive-accent)',
+  boxShadow: '0 0 0 1px var(--background-primary)',
+  pointerEvents: 'none',
+  zIndex: 4,
+};
+
+const draftLabelStyle: CSSProperties = {
+  position: 'absolute',
+  top: 1,
+  left: 2,
+  padding: '0 3px',
+  borderRadius: 3,
+  background: 'var(--interactive-accent)',
+  color: 'var(--text-on-accent)',
+  fontSize: 9,
+  lineHeight: '12px',
+  whiteSpace: 'nowrap',
+};
+
+// eslint-disable-next-line react/display-name
+const DraftCut = memo(({ draftCut, calculateTimelinePercent }: {
+  draftCut: { start?: number, end?: number } | undefined,
+  calculateTimelinePercent: CalculateTimelinePercent,
+}) => {
+  if (draftCut == null) return null;
+  const { start, end } = draftCut;
+  if (start == null && end == null) return null;
+
+  const startPercent = start != null ? calculateTimelinePercent(start) : undefined;
+  const endPercent = end != null ? calculateTimelinePercent(end) : undefined;
+  const rangeLeft = start != null && end != null ? calculateTimelinePercent(Math.min(start, end)) : undefined;
+  const rangeWidth = start != null && end != null ? calculateTimelinePercent(Math.abs(end - start)) : undefined;
+
+  return (
+    <>
+      {rangeLeft != null && rangeWidth != null && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: rangeLeft,
+            width: rangeWidth,
+            boxSizing: 'border-box',
+            border: '1px dashed var(--interactive-accent)',
+            background: 'color-mix(in srgb, var(--interactive-accent) 18%, transparent)',
+            pointerEvents: 'none',
+            zIndex: 3,
+          }}
+        />
+      )}
+      {startPercent != null && (
+        <div style={{ ...draftMarkerStyle, left: startPercent }}>
+          <span style={draftLabelStyle}>I</span>
+        </div>
+      )}
+      {endPercent != null && (
+        <div style={{ ...draftMarkerStyle, left: endPercent }}>
+          <span style={draftLabelStyle}>O</span>
+        </div>
+      )}
+    </>
+  );
+});
+
 function Timeline({
   fileDurationNonZero,
   playerTime,
@@ -96,6 +167,7 @@ function Timeline({
   neighbouringKeyFrames,
   seekAbs,
   cutSegments,
+  draftCut,
   setCurrentSegIndex,
   currentSegIndexSafe,
   currentCutSeg,
@@ -129,6 +201,7 @@ function Timeline({
   neighbouringKeyFrames: Frame[],
   seekAbs: (a: number) => void,
   cutSegments: StateSegment[],
+  draftCut: { start?: number, end?: number } | undefined,
   setCurrentSegIndex: (a: number) => void,
   currentSegIndexSafe: number,
   currentCutSeg: StateSegment | undefined,
@@ -355,11 +428,13 @@ function Timeline({
 
   const onMouseOut = useCallback(() => setHoveringTime(undefined), [setHoveringTime]);
 
-  const contextMenuTemplate = useMemo(() => [
-    { label: t('Seek to timecode'), click: goToTimecode },
-  ], [goToTimecode, t]);
+  const [menuAt, setMenuAt] = useState<{ x: number, y: number }>();
 
-  useContextMenu(timelineScrollerRef, contextMenuTemplate);
+  const handleContextMenu = useCallback<MouseEventHandler<HTMLDivElement>>((event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setMenuAt({ x: event.clientX, y: event.clientY });
+  }, []);
 
   const onGenerateOverviewWaveformClick2 = useCallback<MouseEventHandler<HTMLButtonElement>>((e) => {
     e.preventDefault(); // todo this doesn't work. dunno why
@@ -369,20 +444,14 @@ function Timeline({
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions,jsx-a11y/mouse-events-have-key-events
     <div
-      className="no-user-select"
+      className="no-user-select timeline-root"
       style={{ position: 'relative', borderTop: '1px solid var(--background-modifier-border)', borderBottom: '1px solid var(--background-modifier-border)' }}
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}
+      onContextMenu={handleContextMenu}
       // eslint-disable-next-line jsx-a11y/mouse-events-have-key-events
       onMouseOut={onMouseOut}
     >
-      {(waveformEnabled && !shouldShowWaveform) && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: timelineHeight, bottom: timelineHeight, left: 0, right: 0, color: 'var(--text-muted)' }}>
-          {t('Zoom in more to view waveform')}
-          <Button onClick={onGenerateOverviewWaveformClick2} style={{ marginLeft: '.5em' }}>{t('Load overview')}</Button>
-        </div>
-      )}
-
       <div
         style={{ overflowX: 'scroll', overflowY: 'hidden' }}
         className="hide-scrollbar"
@@ -390,18 +459,6 @@ function Timeline({
         onScroll={onTimelineScroll}
         ref={timelineScrollerRef}
       >
-        {waveformEnabled && shouldShowWaveform && (waveforms.length > 0 || overviewWaveform != null) && (
-          <Waveforms
-            calculateTimelinePercent={calculateTimelinePercent}
-            fileDurationNonZero={fileDurationNonZero}
-            waveforms={waveforms}
-            overviewWaveform={overviewWaveform}
-            zoom={zoom}
-            darkMode={darkMode}
-            height={waveformHeight}
-          />
-        )}
-
         {showThumbnails && (
           <div style={{ height: 60, width: `${zoom * 100}%`, position: 'relative', marginBottom: 3 }}>
             {thumbnails.map((thumbnail, i) => {
@@ -414,6 +471,25 @@ function Timeline({
               );
             })}
           </div>
+        )}
+
+        {waveformEnabled && !shouldShowWaveform && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: waveformHeight, width: `${zoom * 100}%`, color: 'var(--text-muted)' }}>
+            {t('Zoom in more to view waveform')}
+            <Button onClick={onGenerateOverviewWaveformClick2} style={{ marginLeft: '.5em' }}>{t('Load overview')}</Button>
+          </div>
+        )}
+
+        {waveformEnabled && shouldShowWaveform && (waveforms.length > 0 || overviewWaveform != null) && (
+          <Waveforms
+            calculateTimelinePercent={calculateTimelinePercent}
+            fileDurationNonZero={fileDurationNonZero}
+            waveforms={waveforms}
+            overviewWaveform={overviewWaveform}
+            zoom={zoom}
+            darkMode={darkMode}
+            height={waveformHeight}
+          />
         )}
 
         <div
@@ -452,6 +528,8 @@ function Timeline({
             <div key={f.time} style={{ position: 'absolute', top: 0, bottom: 0, left: `${(f.time / fileDurationNonZero) * 100}%`, marginLeft: -1, width: 1, background: 'var(--text-muted)', boxShadow: '1px 0 0 var(--background-primary)', pointerEvents: 'none' }} />
           ))}
 
+          <DraftCut draftCut={draftCut} calculateTimelinePercent={calculateTimelinePercent} />
+
           {currentTimePercent !== undefined && (
             <motion.div transition={springAnimation} animate={{ left: currentTimePercent }} style={{ position: 'absolute', bottom: 0, top: 0, backgroundColor: 'var(--text-normal)', width: currentTimeWidth, boxShadow: outlineShadow, pointerEvents: 'none' }} />
           )}
@@ -460,6 +538,15 @@ function Timeline({
           )}
         </div>
       </div>
+
+      {menuAt != null && (
+        <LbMenu
+          x={menuAt.x}
+          y={menuAt.y}
+          groups={[{ items: [{ label: t('Seek to timecode'), onSelect: goToTimecode, hideIconSlot: true }] }]}
+          onClose={() => setMenuAt(undefined)}
+        />
+      )}
     </div>
   );
 }

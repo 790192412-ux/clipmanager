@@ -1,97 +1,46 @@
+/* 第 57 轮：Radix 菜单统一到 Obsidian .menu 真值 */
 .DropdownMenuContent {
-  font-size: var(--font-ui-small);
+  z-index: var(--layer-menu, 65);
+  min-width: 0;
+  padding: var(--menu-padding, 6px);
+  border: var(--menu-border-width, 1px) solid var(--menu-border-color);
+  border-radius: var(--menu-radius, 8px);
+  background: var(--menu-background);
+  box-shadow: var(--menu-shadow);
   color: var(--text-normal);
-  min-width: 10em;
-  border: 1px solid var(--background-modifier-border-hover);
-  background-color: var(--background-secondary);
-  border-radius: var(--radius-m);
-  padding: var(--size-2-1, 2px);
-  box-shadow: var(--shadow-s);
-  animation-duration: 400ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, opacity;
-}
-.DropdownMenuContent[data-side="top"] {
-  animation-name: slideDownAndFade;
-}
-.DropdownMenuContent[data-side="right"] {
-  animation-name: slideLeftAndFade;
-}
-.DropdownMenuContent[data-side="bottom"] {
-  animation-name: slideUpAndFade;
-}
-.DropdownMenuContent[data-side="left"] {
-  animation-name: slideRightAndFade;
+  font-size: var(--font-ui-small);
+  animation: none;
+  will-change: auto;
 }
 
 .DropdownMenuItem {
-  line-height: 1.2;
   display: flex;
   align-items: center;
-  padding: 6px 10px;
-  border-radius: var(--radius-s);
+  gap: var(--size-4-2, 8px);
+  min-height: 24px;
+  padding: var(--size-4-1, 4px) var(--size-4-2, 8px);
+  border-radius: var(--radius-s, 4px);
   position: relative;
+  line-height: 1.2;
   user-select: none;
   outline: none;
 }
+
 .DropdownMenuItem[data-disabled] {
-  opacity: .5;
+  opacity: 0.5;
 }
+
 .DropdownMenuItem[data-highlighted] {
   background-color: var(--background-modifier-hover);
   cursor: pointer;
 }
 
 .DropdownMenuSeparator {
-  height: 1px;
-  background-color: var(--divider-color);
-  margin: 2px 6px;
+  height: 0;
+  margin: var(--size-2-3, 6px) calc(var(--size-2-3, 6px) * -1);
+  border-bottom: 1px solid var(--background-modifier-border);
 }
 
 .DropdownMenuArrow {
-  fill: var(--divider-color);
-}
-
-@keyframes slideUpAndFade {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideRightAndFade {
-  from {
-    opacity: 0;
-    transform: translateX(-.2em);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideDownAndFade {
-  from {
-    opacity: 0;
-    transform: translateY(.2em);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideLeftAndFade {
-  from {
-    opacity: 0;
-    transform: translateX(.2em);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  display: none;
 }

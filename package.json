@@ -17,6 +17,7 @@
     "lint": "eslint --ext .js,.ts,.jsx,.tsx,.mjs,.mts .",
     "check-imports": "node _tools/check-imports.mjs",
     "verify": "yarn test run && yarn check-imports",
+    "pack-dir": "yarn build && electron-builder --win dir --x64",
     "pack-win": "yarn build && electron-builder --win zip --x64",
     "postinstall": "electron-builder install-app-deps",
     "scan-i18n": "i18next-cli -c i18next.config.scan.ts extract",
@@ -135,8 +136,21 @@
       "buildResources": "build-resources"
     },
     "files": [
-      "out/**/*"
+      "out/**/*",
+      "!out/**/*.map",
+      "!node_modules/electron/**/*",
+      "!node_modules/typescript/**/*",
+      "!node_modules/**/*.d.ts",
+      "!node_modules/**/*.map",
+      "!node_modules/@electron-internal/extract-zip/*.darwin*.node",
+      "!node_modules/@electron-internal/extract-zip/*.linux*.node"
     ],
+    "electronLanguages": [
+      "en-US",
+      "zh-CN",
+      "zh-TW"
+    ],
+    "electronDist": "node_modules/electron/dist",
     "asar": {
       "smartUnpack": false
     },
@@ -157,6 +171,7 @@
       }
     ],
     "win": {
+      "signExecutable": false,
       "target": [
         "zip"
       ],

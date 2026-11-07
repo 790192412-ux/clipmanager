@@ -14,6 +14,7 @@ import type cueParser from 'cue-parser';
 import type { KeyboardLayoutMap } from './types';
 import App from './App';
 import ErrorBoundary from './ErrorBoundary';
+import TitleTooltip from './custom/TitleTooltip';
 import './i18n';
 
 import type { RemoteApiLegacy, RemoteRpcApi } from '../../main';
@@ -26,6 +27,7 @@ import './custom/obsidian-extra-tokens.css';
 import './custom/obsidian-ui.css';
 import './custom/lb-overrides.css';
 import './swal2.scss';
+import './custom/swal-overrides.css';
 
 
 type TypedRemote = Omit<typeof Remote, 'require'> & {
@@ -61,8 +63,10 @@ declare global {
 enableMapSet();
 
 const { app } = window.require('@electron/remote');
+const { ipcRenderer } = window.require('electron');
 
 console.log('Version', app.getVersion());
+ipcRenderer.send('renderer-mark', { name: 'renderer-module-eval', ms: Math.round(performance.now()) });
 
 
 const container = document.getElementById('root')!;
@@ -70,6 +74,7 @@ const root = createRoot(container);
 root.render(
   <StrictMode>
     <ErrorBoundary>
+      <TitleTooltip />
       <Suspense fallback={<div />}>
         <App />
       </Suspense>

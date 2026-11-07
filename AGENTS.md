@@ -44,12 +44,15 @@ node .yarn/releases/yarn-4.18.0.cjs build
 - dev 端口 `127.0.0.1:3001`；日志 `_logs/dev.out.log` / `_logs/dev.err.log`；应用日志 `app.log`
 - FFmpeg 只认 `ffmpeg/win32-x64/lib/ffmpeg.exe`，不要删这个目录
 - 自用组件：`src/renderer/src/custom/`
-- CSS 分层：`tokens.css` → `obsidian-extra-tokens.css` → `lb.css` → `obsidian-ui.css` → `lb-overrides.css`
+- UI 基础件：菜单用 `custom/LbMenu`（支持二级 submenu）；选择框用 `components/Select`（Electron 42 `base-select`）；原生 `title` 由 `custom/TitleTooltip` 统一接管；不要再新引原生 Electron 菜单
+- CSS 分层：`tokens.css` → `obsidian-extra-tokens.css` → `lb.css` → `obsidian-ui.css` → `lb-overrides.css`；`swal-overrides.css` 在 `swal2.scss` 后
 - 品牌常量：`src/common/brand.ts`（内部名 `ClipManager`，显示名 `剪辑素材管理器`）
 - 工程格式：新 `.cmproj` / `.clipmanager`；旧 `.llc` / `.losslesscut` 只读兼容
 - 探针工具：`_tools/`（`lc-cdp.mjs` 读本项目 DOM，`obs-probe-*.mjs` 读 Obsidian）
 - 本项目 DOM：先以 `REMOTE_DEBUGGING_PORT=9222` 启动，然后
   `node _tools/lc-cdp.mjs "<表达式>"`
+- 未压缩成品：`node .yarn/releases/yarn-4.18.0.cjs pack-dir`（离线；`electronDist` 复用本地 Electron，`signExecutable:false`）
+- 启动基准：`_tools/bench-start.ps1 -Runs 3`；启动分段看 `app.log` 的 `App ready` / `Renderer ready` / `Renderer mark`
 
 ## 不该做的事
 
