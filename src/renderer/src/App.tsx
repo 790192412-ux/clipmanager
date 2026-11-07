@@ -7,14 +7,13 @@ import { produce } from 'immer';
 import screenfull from 'screenfull';
 import type { IpcRendererEvent } from 'electron';
 import fromPairs from 'lodash/fromPairs';
-import sum from 'lodash/sum';
 import invariant from 'tiny-invariant';
 import type { SweetAlertOptions } from 'sweetalert2';
 import { CircleXIcon, RotateCcwIcon } from './custom/lucide-icons';
 
 import useTimelineScroll from './hooks/useTimelineScroll';
 import useUserSettingsRoot from './hooks/useUserSettingsRoot';
-import useFfmpegOperations, { maybeMkDeepOutDir, OutputNotWritableError } from './hooks/useFfmpegOperations';
+import useFfmpegOperations, { OutputNotWritableError } from './hooks/useFfmpegOperations';
 import useKeyframes from './hooks/useKeyframes';
 import useWaveform from './hooks/useWaveform';
 import useKeyboard from './hooks/useKeyboard';
@@ -26,6 +25,7 @@ import useVaultController from './hooks/useVaultController';
 import useRemuxController from './hooks/useRemuxController';
 import useCleanupFiles from './hooks/useCleanupFiles';
 import useExportFileNames from './hooks/useExportFileNames';
+import useConcatController from './hooks/useConcatController';
 import useDirectoryAccess from './hooks/useDirectoryAccess';
 
 import type { UserSettingsContextType, AppContextType, SegColorsContextType } from './contexts';
@@ -46,7 +46,7 @@ import OutputFormatSelect from './components/OutputFormatSelect';
 import * as Dialog from './components/Dialog';
 
 import { isImagePath } from './custom/vault';
-import { copyEntryPath, getEntryInfo, isSameOrInsidePath, showEntryInFolder } from './custom/vaultFs';
+import { copyEntryPath, getEntryInfo, showEntryInFolder } from './custom/vaultFs';
 import { runStartupCheck } from './startupCheck';
 import { darkModeTransition } from './colors';
 import { getSegColor } from './util/colors';
@@ -57,7 +57,7 @@ import {
   readFileFfprobeMeta, getDefaultOutFormat,
   setCustomFfPath as ffmpegSetCustomFfPath,
   isIphoneHevc, isProblematicAvc1, tryMapChaptersToEdl,
-  getTimecodeFromStreams, createChaptersFromSegments,
+  getTimecodeFromStreams,
   RefuseOverwriteError, extractSubtitleTrackToSegments,
   mapRecommendedDefaultFormat,
   getFfCommandLine,
@@ -71,14 +71,13 @@ import {
   getOutPath, getOutDir,
   dragPreventer,
   havePermissionToReadFile, resolvePathIfNeeded, getPathReadAccessError, findExistingHtml5FriendlyFile,
-  isOutOfSpaceError, readFileSize, readFileSizes, checkFileSizes, setDocumentTitle, readVideoTs, readDirRecursively, getImportProjectType,
+  isOutOfSpaceError, setDocumentTitle, readVideoTs, readDirRecursively, getImportProjectType,
   calcShouldShowWaveform, calcShouldShowKeyframes, mediaSourceQualities, isExecaError, getStdioString,
   isMuxNotSupported,
   getDownloadMediaOutPath,
   isAbortedError,
   shootConfetti,
   readFileStats,
-  makeSourceFileAccessError,
   transferTimestamps,
   getOutFileExtension,
   getSuffixedOutPath,
@@ -91,7 +90,6 @@ import type { OpenFileResponse } from './dialogs';
 import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, promptDownloadMediaUrl, showOutputNotWritable, toastError } from './dialogs';
 import { openSendReportDialog } from './reporting';
 import { sortSegments, convertSegmentsToChaptersWithGaps, hasAnySegmentOverlap, isDurationValid, getPlaybackAction, getSegmentTags, filterNonMarkers, isInitialSegment } from './segments';
-import type { GeneratedOutFileNames } from './util/outputNameTemplate';
 import { defaultCutFileTemplate, defaultCutMergedFileTemplate, defaultMergedFileTemplate } from './util/outputNameTemplate';
 import { rightBarWidth, leftBarWidth, ffmpegExtractWindow, keyframeSeekFallback, zoomMax } from './util/constants';
 import BigWaveform from './components/BigWaveform';
@@ -136,7 +134,7 @@ import { ImageInfoPanel, RightPanelEmpty, VideoInfoPanel } from './custom/RightP
 import mainApi from './mainApi.js';
 import type { AppEvent } from '../../main/index.js';
 import { appDisplayName, projectSubdir } from '../../common/brand.js';
-import { parse as parsePath, join as pathJoin, basename, dirname, getCommonDir } from './util/path';
+import { join as pathJoin, basename, dirname, getCommonDir } from './util/path';
 import sendRendererMark from './util/rendererMark';
 
 // 第 46 轮：重组件按需加载，减少 dev 首屏模块图和打包体积。
@@ -1157,119 +1155,33 @@ function App() {
     outputFileNameMinZeroPadding,
   });
 
-  const userConcatFiles = useCallback(async ({ paths, includeAllStreams, streams, fileFormat: outFormat, clearBatchFilesAfterConcat, generatedFileNames }: {
-    paths: string[],
-    includeAllStreams: boolean,
-    streams: FFprobeStream[],
-    fileFormat: string,
-    clearBatchFilesAfterConcat: boolean,
-    generatedFileNames: GeneratedOutFileNames,
-  }) => {
-    if (workingRef.current) return;
-
-    const firstPath = paths[0];
-    if (!firstPath) return;
-
-    try {
-      // need to ensure the output dir is writable, because the user might not yet have opened a file
-      const newCustomOutDir = await ensureWritableOutDir({ inputPath: firstPath, outDir: customOutDir });
-      if (newCustomOutDir !== customOutDir) {
-        // throw user back to the concat dialog because now things might have changed (which could affect overwriting files etc!)
-        // also if the user cancels the dialog, `DirectoryAccessDeclinedError` will be thrown and we will return (see catch below)
-        return;
-      }
-
-      // only after ensuring out dir access, we can close the concat dialog
-      setConcatDialogOpen(false);
-      setWorking({ text: i18n.t('Merging') });
-
-      const warnings = new Set<string>();
-      const notices = new Set<string>();
-
-      const { fileNames, problems } = generatedFileNames;
-      if (problems.error != null) {
-        console.warn('Merged file name invalid, using default instead', fileNames[0]);
-        warnings.add(problems.error);
-        warnings.add(t('Fell back to default output file name'));
-      }
-
-      const outDir = getOutDir(customOutDir, firstPath);
-
-      const [fileName] = fileNames;
-      invariant(fileName != null);
-      const outPath = getOutPath({ customOutDir, filePath: firstPath, fileName });
-
-      const chaptersFromSegments = segmentsToChapters
-        ? await createChaptersFromSegments({ paths, defaultChapterNames: paths.map((path) => parsePath(path).name), useFileChapters: true })
-        : undefined;
-
-      let inputSize: number;
-      try {
-        inputSize = sum(await readFileSizes(paths));
-      } catch (err) {
-        console.warn('Unable to read input file sizes', err);
-        throw makeSourceFileAccessError();
-      }
-
-      // console.log('merge', paths);
-      const metadataFromPath = paths[0];
-      invariant(metadataFromPath != null);
-
-      await maybeMkDeepOutDir({ outputDir: outDir, fileOutPath: outPath });
-
-      const { haveExcludedStreams } = await concatFiles({ paths, outPath, outDir, outFormat, metadataFromPath, includeAllStreams, streams, ffmpegExperimental, onProgress: setProgress, preserveMovData, movFastStart, preserveMetadataOnMerge, chapters: chaptersFromSegments });
-
-      const outputSize = await readFileSize(outPath); // * 1.06; // testing:)
-      const sizeCheckResult = checkFileSizes(inputSize, outputSize);
-      if (sizeCheckResult != null) warnings.add(sizeCheckResult);
-
-      if (clearBatchFilesAfterConcat) closeBatch();
-      if (!includeAllStreams && haveExcludedStreams) notices.add(i18n.t('Some extra tracks have been discarded. You can change this option before merging.'));
-      if (!enableOverwriteOutput) warnings.add(i18n.t('Overwrite output setting is disabled and some files might have been skipped.'));
-
-      if (!hideAllNotifications) {
-        showOsNotification(i18n.t('Merge finished'));
-        openConcatFinishedDialog({ filePath: outPath, notices: [...notices], warnings: [...warnings] });
-      }
-      // fs.watch 偶尔会漏掉ffmpeg写完的瞬间，合并成功后显式再刷一次树
-      window.dispatchEvent(new Event('lc:refresh-vault'));
-      if (currentVaultDir != null && isSameOrInsidePath(currentVaultDir, outPath)) setSelectedBatchFiles([outPath]);
-    } catch (err) {
-      if (err instanceof DirectoryAccessDeclinedError || isAbortedError(err)) return;
-
-      showOsNotification(i18n.t('Failed to merge'));
-
-      if (isExecaError(err)) {
-        console.log('stdout:', getStdioString(err.stdout));
-        console.error('stderr:', getStdioString(err.stderr));
-
-        if (isOutOfSpaceError(err)) {
-          showDiskFull();
-          return;
-        }
-        if (isMuxNotSupported(err)) {
-          showMuxNotSupported();
-          return;
-        }
-      }
-
-      if (err instanceof OutputNotWritableError) {
-        showOutputNotWritable();
-        return;
-      }
-
-      if (err instanceof UserFacingError) {
-        errorToast(err.message);
-        return;
-      }
-
-      const reportState = { includeAllStreams, streams, outFormat, clearBatchFilesAfterConcat };
-      handleConcatFailed(err, reportState);
-    } finally {
-      setWorking(undefined);
-      setProgress(undefined);
-    }
-  }, [workingRef, ensureWritableOutDir, customOutDir, setWorking, segmentsToChapters, concatFiles, ffmpegExperimental, preserveMovData, movFastStart, preserveMetadataOnMerge, closeBatch, enableOverwriteOutput, hideAllNotifications, t, showOsNotification, openConcatFinishedDialog, handleConcatFailed, currentVaultDir]);
+  const {
+    concatBatch,
+    userConcatFiles,
+  } = useConcatController({
+    selectedMediaBatchFiles,
+    setConcatPaths,
+    setConcatDialogOpen,
+    workingRef,
+    ensureWritableOutDir,
+    customOutDir,
+    setWorking,
+    segmentsToChapters,
+    concatFiles,
+    ffmpegExperimental,
+    preserveMovData,
+    movFastStart,
+    preserveMetadataOnMerge,
+    closeBatch,
+    enableOverwriteOutput,
+    hideAllNotifications,
+    showOsNotification,
+    openConcatFinishedDialog,
+    handleConcatFailed,
+    currentVaultDir,
+    setProgress,
+    setSelectedBatchFiles,
+  });
 
   const closeExportConfirm = useCallback(() => setExportConfirmOpen(false), []);
 
@@ -2356,14 +2268,6 @@ function App() {
     if (canceled) return;
     userOpenFiles(filePaths);
   }, [t, userOpenFiles]);
-
-  const concatBatch = useCallback(() => {
-    const paths = selectedMediaBatchFiles;
-    if (paths.length < 2) return;
-
-    setConcatPaths(paths);
-    setConcatDialogOpen(true);
-  }, [selectedMediaBatchFiles]);
 
   const togglePlaySelectedSegments = useCallback(() => togglePlay({ resetPlaybackRate: false, requestPlaybackMode: 'play-selected-segments' }), [togglePlay]);
   const toggleLoopSelectedSegments = useCallback(() => togglePlay({ resetPlaybackRate: false, requestPlaybackMode: 'loop-selected-segments' }), [togglePlay]);
