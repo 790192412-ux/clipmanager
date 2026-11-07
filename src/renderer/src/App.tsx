@@ -24,6 +24,8 @@ import useSegments from './hooks/useSegments';
 import useSessionPersistence from './hooks/useSessionPersistence';
 import useVaultController from './hooks/useVaultController';
 import useRemuxController from './hooks/useRemuxController';
+import useCleanupFiles from './hooks/useCleanupFiles';
+import useExportFileNames from './hooks/useExportFileNames';
 import useDirectoryAccess from './hooks/useDirectoryAccess';
 
 import type { UserSettingsContextType, AppContextType, SegColorsContextType } from './contexts';
@@ -85,12 +87,12 @@ import {
 import getSwal, { errorToast, showPlaybackFailedMessage } from './swal';
 import { adjustRate } from './util/rate-calculator';
 import { askExtractFramesAsImages } from './dialogs/extractFrames';
-import type { CleanupChoicesType, OpenFileResponse } from './dialogs';
-import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, promptDownloadMediaUrl, showOutputNotWritable, deleteFiles, toastError } from './dialogs';
+import type { OpenFileResponse } from './dialogs';
+import { askForOutDir, askForImportChapters, askForFileOpenAction, showDiskFull, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, showMuxNotSupported, promptDownloadMediaUrl, showOutputNotWritable, toastError } from './dialogs';
 import { openSendReportDialog } from './reporting';
 import { sortSegments, convertSegmentsToChaptersWithGaps, hasAnySegmentOverlap, isDurationValid, getPlaybackAction, getSegmentTags, filterNonMarkers, isInitialSegment } from './segments';
-import type { GenerateMergedOutFileNamesParams, GeneratedOutFileNames } from './util/outputNameTemplate';
-import { generateCutFileNames as generateCutFileNamesRaw, generateCutMergedFileNames as generateCutMergedFileNamesRaw, generateMergedFileNames as generateMergedFileNamesRaw, defaultCutFileTemplate, defaultCutMergedFileTemplate, defaultMergedFileTemplate } from './util/outputNameTemplate';
+import type { GeneratedOutFileNames } from './util/outputNameTemplate';
+import { defaultCutFileTemplate, defaultCutMergedFileTemplate, defaultMergedFileTemplate } from './util/outputNameTemplate';
 import { rightBarWidth, leftBarWidth, ffmpegExtractWindow, keyframeSeekFallback, zoomMax } from './util/constants';
 import BigWaveform from './components/BigWaveform';
 import ExportModeButton from './components/ExportModeButton';
@@ -1075,6 +1077,26 @@ function App() {
     });
   }, []);
 
+  const {
+    cleanupFiles,
+    askForCleanupChoices,
+    cleanupFilesDialog,
+  } = useCleanupFiles({
+    previewFilePath,
+    filePath,
+    projectFileSavePath,
+    batchListRemoveFile,
+    resetState,
+    clearSegments,
+    setWorking,
+    withErrorHandling,
+    openCleanupFilesDialog,
+    cleanupChoices,
+    setCleanupChoices,
+    isFileOpened,
+    workingRef,
+  });
+
   const commonSettings = useMemo(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { keyBindings: _keyBindings, ...rest } = allUserSettings.settings;
@@ -1115,21 +1137,25 @@ function App() {
     if (sendErrorReport) openSendConcatReportDialogWithState(err, reportState);
   }, [fileFormat, openSendConcatReportDialogWithState]);
 
-  const generateCutFileNames = useCallback(async (template: string, outDirOverride?: string) => {
-    const effectiveOutDir = outDirOverride ?? outputDir;
-    invariant(fileFormat != null && effectiveOutDir != null && filePath != null);
-    return generateCutFileNamesRaw({ fileDuration, exportCount, currentFileExportCount, segmentsToExport, template, formatTimecode, isCustomFormatSelected, fileFormat, sourceFile: { path: filePath, ...mainFileMeta }, outputDir: effectiveOutDir, safeOutputFileName, maxLabelLength, outputFileNameMinZeroPadding });
-  }, [currentFileExportCount, exportCount, fileDuration, fileFormat, filePath, formatTimecode, isCustomFormatSelected, mainFileMeta, maxLabelLength, outputDir, outputFileNameMinZeroPadding, safeOutputFileName, segmentsToExport]);
-
-  const generateCutMergedFileNames = useCallback(async (template: string, outDirOverride?: string) => {
-    const effectiveOutDir = outDirOverride ?? outputDir;
-    invariant(fileFormat != null && effectiveOutDir != null && filePath != null);
-    return generateCutMergedFileNamesRaw({ template, isCustomFormatSelected, fileFormat, sourceFile: { path: filePath, ...mainFileMeta }, outputDir: effectiveOutDir, safeOutputFileName, maxLabelLength, exportCount, currentFileExportCount, segLabels: segmentsToExport.map((seg) => seg.name ?? '') });
-  }, [currentFileExportCount, exportCount, fileFormat, filePath, isCustomFormatSelected, mainFileMeta, maxLabelLength, outputDir, safeOutputFileName, segmentsToExport]);
-
-  const generateMergedFileNames = useCallback(async (params: GenerateMergedOutFileNamesParams) => (
-    generateMergedFileNamesRaw({ ...params, isCustomFormatSelected, safeOutputFileName, maxLabelLength, exportCount })
-  ), [exportCount, isCustomFormatSelected, maxLabelLength, safeOutputFileName]);
+  const {
+    generateCutFileNames,
+    generateCutMergedFileNames,
+    generateMergedFileNames,
+  } = useExportFileNames({
+    outputDir,
+    fileFormat,
+    filePath,
+    fileDuration,
+    exportCount,
+    currentFileExportCount,
+    segmentsToExport,
+    formatTimecode,
+    isCustomFormatSelected,
+    mainFileMeta,
+    safeOutputFileName,
+    maxLabelLength,
+    outputFileNameMinZeroPadding,
+  });
 
   const userConcatFiles = useCallback(async ({ paths, includeAllStreams, streams, fileFormat: outFormat, clearBatchFilesAfterConcat, generatedFileNames }: {
     paths: string[],
@@ -1244,50 +1270,6 @@ function App() {
       setProgress(undefined);
     }
   }, [workingRef, ensureWritableOutDir, customOutDir, setWorking, segmentsToChapters, concatFiles, ffmpegExperimental, preserveMovData, movFastStart, preserveMetadataOnMerge, closeBatch, enableOverwriteOutput, hideAllNotifications, t, showOsNotification, openConcatFinishedDialog, handleConcatFailed, currentVaultDir]);
-
-  const cleanupFiles = useCallback(async (cleanupChoices2: CleanupChoicesType) => {
-    // Store paths before we reset state
-    const savedPaths = { previewFilePath, sourceFilePath: filePath, projectFilePath: projectFileSavePath };
-
-    if (cleanupChoices2.closeFile) {
-      batchListRemoveFile(savedPaths.sourceFilePath);
-
-      // close the file
-      resetState();
-      clearSegments();
-    }
-
-    await withErrorHandling(async () => {
-      const abortController = new AbortController();
-      setWorking({ text: i18n.t('Cleaning up'), abortController });
-      console.log('Cleaning up files', cleanupChoices2);
-
-      const pathsToDelete: string[] = [];
-      if (cleanupChoices2.trashTmpFiles && savedPaths.previewFilePath) pathsToDelete.push(savedPaths.previewFilePath);
-      if (cleanupChoices2.trashProjectFile && savedPaths.projectFilePath) pathsToDelete.push(savedPaths.projectFilePath);
-      if (cleanupChoices2.trashSourceFile && savedPaths.sourceFilePath) pathsToDelete.push(savedPaths.sourceFilePath);
-
-      await deleteFiles({ paths: pathsToDelete, deleteIfTrashFails: cleanupChoices2.deleteIfTrashFails, signal: abortController.signal });
-    }, i18n.t('Unable to delete file'));
-  }, [batchListRemoveFile, clearSegments, filePath, previewFilePath, projectFileSavePath, resetState, setWorking, withErrorHandling]);
-
-  const askForCleanupChoices = useCallback(async () => {
-    const trashResponse = await openCleanupFilesDialog(cleanupChoices);
-    if (trashResponse != null) setCleanupChoices(trashResponse); // Store for next time, if not canceled
-    return trashResponse;
-  }, [cleanupChoices, openCleanupFilesDialog, setCleanupChoices]);
-
-  const cleanupFilesDialog = useCallback(async () => {
-    if (!isFileOpened || workingRef.current) return;
-
-    try {
-      const newCleanupChoices = cleanupChoices.askForCleanup ? await askForCleanupChoices() : cleanupChoices;
-      // only if not canceled
-      if (newCleanupChoices != null) await cleanupFiles(newCleanupChoices);
-    } finally {
-      setWorking(undefined);
-    }
-  }, [askForCleanupChoices, cleanupChoices, cleanupFiles, isFileOpened, setWorking, workingRef]);
 
   const closeExportConfirm = useCallback(() => setExportConfirmOpen(false), []);
 
