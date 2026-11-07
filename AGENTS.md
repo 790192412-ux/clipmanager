@@ -40,8 +40,9 @@ node .yarn/releases/yarn-4.18.0.cjs build
 ## 开发与目录
 
 - 仓库：`E:\02.Areas\AI-Tools\ClipManager-dev`
-- 启动：双击 `ClipManager-dev.vbs`，或 `node .yarn/releases/yarn-4.18.0.cjs dev`
-- dev 端口 `127.0.0.1:3001`；日志 `_logs/dev.out.log` / `_logs/dev.err.log`；应用日志 `app.log`
+- 启动：双击 `ClipManager-dev.vbs`。VBS 会自动判断：main/preload 未变走 `dev:ui`（rendererOnly），变了走完整 `dev`；也可以手动 `node .yarn/releases/yarn-4.18.0.cjs dev` / `dev:ui`
+- dev 端口 `127.0.0.1:3001`；日志 `_logs/dev.out.log` / `_logs/dev.err.log`；模式 `_logs/dev.mode.log`；应用日志 `app.log`
+- 无 HMR 的快速预览：`node .yarn/releases/yarn-4.18.0.cjs preview:fast`（需先 `build`）
 - FFmpeg 只认 `ffmpeg/win32-x64/lib/ffmpeg.exe`，不要删这个目录
 - 自用组件：`src/renderer/src/custom/`
 - UI 基础件：菜单用 `custom/LbMenu`（支持二级 submenu）；选择框用 `components/Select`（Electron 42 `base-select`）；原生 `title` 由 `custom/TitleTooltip` 统一接管；不要再新引原生 Electron 菜单

@@ -8,13 +8,14 @@ export default defineConfig({
       // https://electron-vite.org/guide/dev#dependencies-vs-devdependencies
       // For the main process and preload, the best practice is to externalize dependencies and only bundle our own code.
       target: 'node24.15',
-      sourcemap: true,
+      // 第 58 轮：main/preload 的 sourcemap 不参与日常调试，关掉可省构建时间。
+      sourcemap: false,
     },
   },
   preload: {
     build: {
       target: 'node24.15',
-      sourcemap: true,
+      sourcemap: false,
       rollupOptions: {
         output: {
           format: 'cjs',
@@ -26,7 +27,8 @@ export default defineConfig({
     plugins: [react()],
     build: {
       target: 'chrome148',
-      sourcemap: true,
+      // 第 58 轮：打包不再生成 map（原本也不进 asar），构建更快、out 更小。
+      sourcemap: false,
       chunkSizeWarningLimit: 3e6,
     },
     optimizeDeps: {

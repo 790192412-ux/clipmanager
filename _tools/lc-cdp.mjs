@@ -10,7 +10,7 @@ if (expression === '') {
 }
 
 const list = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
-const page = list.find((target) => target.type === 'page' && /LosslessCut|localhost:3001|127\.0\.0\.1:3001/u.test(`${target.title} ${target.url}`));
+const page = list.find((target) => target.type === 'page' && /LosslessCut|ClipManager|localhost:3001|127\.0\.0\.1:3001/u.test(`${target.title} ${target.url}`));
 if (!page) {
   console.error('CDP page not found');
   process.exit(1);

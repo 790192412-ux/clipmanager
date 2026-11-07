@@ -10,6 +10,8 @@
     "clean": "rimraf dist out common-ts-dist main-ts-dist build-resources icon-build",
     "start": "electron-vite preview",
     "dev": "electron-vite dev -w",
+    "dev:ui": "electron-vite dev --rendererOnly",
+    "preview:fast": "electron-vite preview --skipBuild",
     "download-ffmpeg-win32-x64": "node script/downloadFfmpeg.ts win32-x64",
     "build": "yarn generate-icon && electron-vite build",
     "tsc": "tsc --build",
