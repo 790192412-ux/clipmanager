@@ -69,7 +69,14 @@ If fso.FileExists(outMain) And fso.FileExists(outPreload) Then
     End If
   Next
 
-  If srcDate <= outDate Then scriptName = "dev:ui"
+  If srcDate <= outDate Then
+    ' dev:ui only works with a development build; a production build has isDev=false
+    Dim mainFile, mainSource
+    Set mainFile = fso.OpenTextFile(outMain, 1)
+    mainSource = mainFile.ReadAll
+    mainFile.Close
+    If InStr(mainSource, "isDev = true") > 0 Then scriptName = "dev:ui"
+  End If
 End If
 
 logDir = fso.BuildPath(root, "_logs")
