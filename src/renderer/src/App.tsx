@@ -27,6 +27,7 @@ import useCleanupFiles from './hooks/useCleanupFiles';
 import useExportFileNames from './hooks/useExportFileNames';
 import useConcatController from './hooks/useConcatController';
 import useExportController from './hooks/useExportController';
+import useBatchNavigation from './hooks/useBatchNavigation';
 import useDirectoryAccess from './hooks/useDirectoryAccess';
 
 import type { UserSettingsContextType, AppContextType, SegColorsContextType } from './contexts';
@@ -94,7 +95,7 @@ import { rightBarWidth, leftBarWidth, ffmpegExtractWindow, keyframeSeekFallback,
 import BigWaveform from './components/BigWaveform';
 import ExportModeButton from './components/ExportModeButton';
 
-import type { BatchFile, EdlExportType, EdlFileType, EdlImportType, FfmpegCommandLog, FilesMeta, FileStats, ParamsByFile, PlaybackMode, SegmentBase, SegmentColorIndex, SegmentTags, StateSegment, TunerType } from './types';
+import type { BatchFile, EdlExportType, EdlFileType, EdlImportType, FfmpegCommandLog, FilesMeta, FileStats, OpenTabMode, ParamsByFile, PlaybackMode, SegmentBase, SegmentColorIndex, SegmentTags, StateSegment, TunerType } from './types';
 import { goToTimecodeDirectArgsSchema } from './types';
 import type { CaptureFormat, KeyboardAction, ApiActionRequest } from '../../common/types.js';
 import { openFilesActionArgsSchema } from '../../common/types.js';
@@ -141,8 +142,6 @@ const LazyStreamsSelector = lazy(() => import('./StreamsSelector'));
 const LazyConcatDialog = lazy(() => import('./components/ConcatDialog'));
 const LazyExportConfirm = lazy(() => import('./components/ExportConfirm'));
 const LazyKeyboardShortcuts = lazy(() => import('./components/KeyboardShortcuts'));
-
-type OpenTabMode = 'replace' | 'new' | 'switch';
 
 const { ipcRenderer, webUtils } = window.require('electron');
 const { lstat } = window.require('node:fs/promises');
@@ -1676,24 +1675,27 @@ function App() {
   }, [ensureAccessToSourceDir, loadMedia]);
 
   // 第 40 轮：图片查看器。媒体状态保留，图片作为独立标签页叠加显示。
-  const openImageFile = useCallback((path: string, tabMode: OpenTabMode = 'replace') => {
-    setImagePath(path);
-    if (playingRef.current) pause();
-
-    setSessionTabs((prev) => {
-      if (prev.some((tab) => tab.path === path)) return prev;
-      const newTab = { path, name: basename(path) };
-      if (tabMode === 'replace' && imagePath != null) {
-        const index = prev.findIndex((tab) => tab.path === imagePath);
-        if (index !== -1) {
-          const next = [...prev];
-          next[index] = newTab;
-          return next;
-        }
-      }
-      return [...prev, newTab];
-    });
-  }, [imagePath, pause, playingRef, setSessionTabs]);
+  const {
+    openImageFile,
+    batchOpenSingleFile,
+    batchFileJump,
+    batchOpenSelectedFile,
+    onBatchFileOpen,
+  } = useBatchNavigation({
+    imagePath,
+    setImagePath,
+    pause,
+    playingRef,
+    setSessionTabs,
+    userOpenSingleFile,
+    workingRef,
+    filePath,
+    setWorking,
+    withErrorHandling,
+    batchFiles,
+    selectedBatchFiles,
+    setSelectedBatchFiles,
+  });
 
   const copyImagePath = useCallback(async () => {
     if (imagePath == null) return;
@@ -1721,57 +1723,6 @@ function App() {
     setImageInfo(undefined);
     setImageCacheBuster((value) => value + 1);
   }, []);
-
-  // todo merge with userOpenFiles?
-  const batchOpenSingleFile = useCallback(async (path: string, tabMode: OpenTabMode = 'replace') => {
-    if (isImagePath(path)) {
-      openImageFile(path, tabMode);
-      return;
-    }
-    if (workingRef.current) return;
-    if (filePath === path) {
-      setImagePath(undefined);
-      return;
-    }
-    setImagePath(undefined);
-    setWorking({ text: i18n.t('Loading file') });
-    try {
-      await withErrorHandling(async () => {
-        await userOpenSingleFile({ path, tabMode });
-      }, i18n.t('Failed to open file'));
-    } finally {
-      setWorking(undefined);
-    }
-  }, [workingRef, filePath, openImageFile, setWorking, withErrorHandling, userOpenSingleFile]);
-
-  const batchFileJump = useCallback((direction: number, alsoOpen: boolean) => {
-    if (batchFiles.length === 0) return;
-
-    let newSelectedBatchFiles: [string];
-    if (selectedBatchFiles.length === 0) {
-      newSelectedBatchFiles = [batchFiles[0]!.path];
-    } else {
-      const selectedFilePath = selectedBatchFiles[direction > 0 ? selectedBatchFiles.length - 1 : 0];
-      const pathIndex = batchFiles.findIndex(({ path }) => path === selectedFilePath);
-      if (pathIndex === -1) return;
-      const nextFile = batchFiles[pathIndex + direction];
-      if (!nextFile) return;
-      newSelectedBatchFiles = [nextFile.path];
-    }
-
-    setSelectedBatchFiles(newSelectedBatchFiles);
-    if (alsoOpen) batchOpenSingleFile(newSelectedBatchFiles[0]);
-  }, [batchFiles, batchOpenSingleFile, selectedBatchFiles]);
-
-  const batchOpenSelectedFile = useCallback(() => {
-    const [firstSelectedBatchFile] = selectedBatchFiles;
-    if (firstSelectedBatchFile == null) return;
-    batchOpenSingleFile(firstSelectedBatchFile);
-  }, [batchOpenSingleFile, selectedBatchFiles]);
-
-  const onBatchFileOpen = useCallback((path: string, newTab: boolean) => {
-    batchOpenSingleFile(path, newTab ? 'new' : 'replace');
-  }, [batchOpenSingleFile]);
 
   const goToTimecode = useCallback(async () => {
     if (!filePath) return;
