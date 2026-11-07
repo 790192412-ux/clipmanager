@@ -45,6 +45,7 @@
 | 19 | dev 启动专项 + VBS 自动模式 | `electron.vite.config.ts`、`package.json`、`ClipManager-dev.vbs`、`_tools/lc-cdp.mjs` | 关 sourcemap；只改 UI 时自动走 rendererOnly；改 main 时自动完整重建；CDP 支持成品页 |
 | 20 | 拆 App.tsx（第一批） | `hooks/useSessionPersistence.ts`、`hooks/useVaultController.ts`、`util/rendererMark.ts` | 会话/最近目录/启动恢复/切库/回收站移出 App；App 3976→3709 行，行为不变 |
 | 21 | 拆 App.tsx（第二批） | `hooks/useRemuxController.ts`、`useCleanupFiles.ts`、`useExportFileNames.ts`、`useConcatController.ts`、`useExportController.ts`、`util/appEvents.ts` | remux/清理/文件名/合并/导出移出 App；App 3709→3317 行，行为不变 |
+| 22 | 拆 App.tsx（第三批） | `hooks/useBatchNavigation.ts`、`useMediaLoader.ts`、`useFileOpenActions.ts` | 左栏导航、loadMedia、文件打开移出 App；App 3317→2975 行，行为不变 |
 
 ## 维护约定
 
