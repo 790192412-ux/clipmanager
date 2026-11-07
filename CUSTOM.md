@@ -43,6 +43,7 @@
 | 17 | 启动与包体瘦身 | `package.json`、`electron.vite.config.ts`、`src/main/index.ts`、`src/renderer/src/{index,App}.tsx`、`_tools/bench-start.ps1` | asar 437→25 MB；dist 0.94→0.53 GB；启动分段打点；dev 热启动 3.7s |
 | 18 | 标记草稿 + 左栏/拖拽 + 旧件统一 | `App.tsx`、`Timeline.tsx`、`SegmentList.tsx`、`useSegments.tsx`、`BatchFilesList.tsx`、`custom/LbMenu.tsx`、`TitleTooltip.tsx`、`swal-overrides.css` | I/O 首点可见、Esc 连续标记、刷新按钮、`.mp4`、拖拽 2s/空白回根、Obsidian Toast/菜单/选择框/tooltip |
 | 19 | dev 启动专项 + VBS 自动模式 | `electron.vite.config.ts`、`package.json`、`ClipManager-dev.vbs`、`_tools/lc-cdp.mjs` | 关 sourcemap；只改 UI 时自动走 rendererOnly；改 main 时自动完整重建；CDP 支持成品页 |
+| 20 | 拆 App.tsx（第一批） | `hooks/useSessionPersistence.ts`、`hooks/useVaultController.ts`、`util/rendererMark.ts` | 会话/最近目录/启动恢复/切库/回收站移出 App；App 3976→3709 行，行为不变 |
 
 ## 维护约定
 
