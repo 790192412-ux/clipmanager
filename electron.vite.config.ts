@@ -37,6 +37,14 @@ export default defineConfig({
     server: {
       port: 3001,
       host: '127.0.0.1',
+      // 第 71 轮：编辑工具保存时先在文件同目录建临时目录再原子替换
+      // （如 src/renderer/src/.util.ts.<pid>.<uuid>.tmpdir/util.ts.tmp），
+      // Vite 的 chokidar 监视到它会抛 watch EBUSY（errno -4082）并让 dev server 直接退出。
+      // 两条都给：目录本身一次、目录内文件再一次（chokidar 对目录/文件的匹配行为不同）。
+      // 只加忽略，不动端口/host/sourcemap/alias/build/插件链。
+      watch: {
+        ignored: ['**/.*.tmpdir/**', '**/.*.tmpdir'],
+      },
       warmup: {
         clientFiles: [
           './src/index.tsx',
