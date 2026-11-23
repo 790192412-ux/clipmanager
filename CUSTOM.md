@@ -47,6 +47,7 @@
 | 21 | 拆 App.tsx（第二批） | `hooks/useRemuxController.ts`、`useCleanupFiles.ts`、`useExportFileNames.ts`、`useConcatController.ts`、`useExportController.ts`、`util/appEvents.ts` | remux/清理/文件名/合并/导出移出 App；App 3709→3317 行，行为不变 |
 | 22 | 拆 App.tsx（第三批） | `hooks/useBatchNavigation.ts`、`useMediaLoader.ts`、`useFileOpenActions.ts` | 左栏导航、loadMedia、文件打开移出 App；App 3317→2975 行，行为不变 |
 | 23 | 拆 App.tsx（渲染/截图） | `custom/RightPanelBody.tsx`、`hooks/useSnapshotActions.tsx` | 右栏内容和截图/抽帧移出 App；App 2975→2878 行，行为不变 |
+| 24 | 导出名保留中文标点 | `src/renderer/src/util/filenamify.ts`、`util/filenamify.test.ts`、`util.ts` | 白名单清洗改按平台黑名单 + 全角映射；`（死1）「」` 原样、`/`→`／`；151→157 tests |
 
 ## 维护约定
 

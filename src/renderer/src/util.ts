@@ -178,11 +178,8 @@ export async function transferTimestamps({ inPath, outPath, cutFrom = 0, cutTo: 
   }
 }
 
-export function filenamify(name: string) {
-  // \p{L}\p{N} are unicode letters and numbers
-  // Keep the hyphen last so it is treated literally rather than as a character-class range.
-  return name.replaceAll(/[^\p{L}\p{N} ._-]/gu, '_');
-}
+// Moved to util/filenamify.ts (pure module, unit-testable); re-exported so call sites stay unchanged
+export { default as filenamify } from './util/filenamify';
 
 // eslint-disable-next-line space-before-function-paren
 export function withBlur<T extends { target?: { blur?: () => unknown } | object }>(cb: (a: T) => void) {
