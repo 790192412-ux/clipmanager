@@ -31,6 +31,8 @@ import useBatchNavigation from './hooks/useBatchNavigation';
 import useMediaLoader from './hooks/useMediaLoader';
 import useFileOpenActions from './hooks/useFileOpenActions';
 import useSnapshotActions from './hooks/useSnapshotActions';
+import useMainActions from './hooks/useMainActions';
+import type { MainKeyboardAction } from './hooks/useMainActions';
 import useDirectoryAccess from './hooks/useDirectoryAccess';
 
 import type { UserSettingsContextType, AppContextType, SegColorsContextType } from './contexts';
@@ -68,7 +70,7 @@ import {
 import { getAudioStreams, getRealVideoStreams, getSubtitleStreams, enableVideoTrack, enableAudioTrack, canHtml5PlayerPlayStreams, isMatroska } from './util/streams';
 import { needsHvc1Tag } from './util/metadata';
 import { exportEdlFile, readEdlFile, loadClipManagerProject, askForEdlImport } from './edlStore';
-import { formatYouTube, getFrameCountRaw, formatTsvHuman } from './edlFormats';
+import { getFrameCountRaw, formatTsvHuman } from './edlFormats';
 import {
   getOutDir,
   dragPreventer,
@@ -83,7 +85,7 @@ import {
 } from './util';
 import getSwal, { errorToast, showPlaybackFailedMessage } from './swal';
 import { adjustRate } from './util/rate-calculator';
-import { askForOutDir, showExportFailedDialog, showConcatFailedDialog, openYouTubeChaptersDialog, showRefuseToOverwrite, showOpenDialog, promptDownloadMediaUrl, toastError } from './dialogs';
+import { askForOutDir, showExportFailedDialog, showConcatFailedDialog, showRefuseToOverwrite, showOpenDialog, promptDownloadMediaUrl, toastError } from './dialogs';
 import { openSendReportDialog } from './reporting';
 import { isDurationValid, getPlaybackAction, getSegmentTags, filterNonMarkers, isInitialSegment } from './segments';
 import { defaultCutFileTemplate, defaultCutMergedFileTemplate, defaultMergedFileTemplate } from './util/outputNameTemplate';
@@ -93,7 +95,7 @@ import ExportModeButton from './components/ExportModeButton';
 
 import type { BatchFile, EdlExportType, EdlFileType, EdlImportType, FfmpegCommandLog, FilesMeta, FileStats, OpenTabMode, ParamsByFile, PlaybackMode, SegmentColorIndex, SegmentTags, StateSegment, TunerType } from './types';
 import { goToTimecodeDirectArgsSchema } from './types';
-import type { CaptureFormat, KeyboardAction, ApiActionRequest } from '../../common/types.js';
+import type { CaptureFormat, ApiActionRequest } from '../../common/types.js';
 import { openFilesActionArgsSchema } from '../../common/types.js';
 import type { FFprobeStream } from '../../common/ffprobe.js';
 import { parseFfprobeDuration } from '../../common/util.js';
@@ -1752,166 +1754,7 @@ function App() {
     }
   }, [customOutDir, ensureWritableOutDir, loadMedia, setWorking, t, withErrorHandling]);
 
-  type MainKeyboardAction = Exclude<KeyboardAction, 'goToTimecodeDirect'>;
-
-  const mainActions = useMemo(() => {
-    async function exportYouTube() {
-      if (!checkFileOpened()) return;
-      await openYouTubeChaptersDialog(formatYouTube(cutSegments));
-    }
-
-    function seekRelAccelerated(amount: number) {
-      seekRel(seekAccelerationRef.current * amount);
-      seekAccelerationRef.current *= keyboardSeekAccFactor;
-    }
-
-    const ret: Record<MainKeyboardAction, () => void> = {
-      // NOTE: Do not change these keys because users have bound keys by these names in their config files
-      // For actions, see also KeyboardShortcuts.jsx
-      togglePlayNoResetSpeed: () => togglePlay(),
-      togglePlayResetSpeed: () => togglePlay({ resetPlaybackRate: true }),
-      togglePlayOnlyCurrentSegment: () => togglePlay({ resetPlaybackRate: true, requestPlaybackMode: 'play-segment-once' }),
-      toggleLoopOnlyCurrentSegment: () => togglePlay({ resetPlaybackRate: true, requestPlaybackMode: 'loop-segment' }),
-      toggleLoopStartEndOnlyCurrentSegment: () => togglePlay({ resetPlaybackRate: true, requestPlaybackMode: 'loop-segment-start-end' }),
-      togglePlaySelectedSegments,
-      toggleLoopSelectedSegments,
-      play: () => play(),
-      pause,
-      reducePlaybackRate: () => userChangePlaybackRate(-1),
-      reducePlaybackRateMore: () => userChangePlaybackRate(-1, 2),
-      increasePlaybackRate: () => userChangePlaybackRate(1),
-      increasePlaybackRateMore: () => userChangePlaybackRate(1, 2),
-      timelineToggleComfortZoom,
-      captureSnapshot,
-      captureSnapshotAsCoverArt,
-      captureSnapshotToClipboard,
-      setCutStart,
-      setCutEnd,
-      cleanupFilesDialog,
-      splitCurrentSegment,
-      focusSegmentAtCursor,
-      selectSegmentsAtCursor,
-      increaseRotation,
-      goToTimecode: () => goToTimecode(),
-      seekBackwards: () => seekRelAccelerated(-1 * keyboardNormalSeekSpeed),
-      seekBackwards2: () => seekRelAccelerated(-1 * keyboardSeekSpeed2),
-      seekBackwards3: () => seekRelAccelerated(-1 * keyboardSeekSpeed3),
-      seekForwards: () => seekRelAccelerated(keyboardNormalSeekSpeed),
-      seekForwards2: () => seekRelAccelerated(keyboardSeekSpeed2),
-      seekForwards3: () => seekRelAccelerated(keyboardSeekSpeed3),
-      seekBackwardsPercent: () => seekRelPercent(-0.01),
-      seekForwardsPercent: () => seekRelPercent(0.01),
-      seekBackwardsKeyframe: () => { seekClosestKeyframe(-1).catch(() => undefined); },
-      seekForwardsKeyframe: () => { seekClosestKeyframe(1).catch(() => undefined); },
-      seekPreviousFrame: () => shortStep(-1),
-      seekNextFrame: () => shortStep(1),
-      jumpPrevSegment: () => jumpSeg({ rel: -1 }),
-      jumpSeekPrevSegment: () => jumpSeg({ rel: -1, seek: true }),
-      jumpNextSegment: () => jumpSeg({ rel: 1 }),
-      jumpSeekNextSegment: () => jumpSeg({ rel: 1, seek: true }),
-      jumpFirstSegment: () => jumpSeg({ abs: 0 }),
-      jumpSeekFirstSegment: () => jumpSeg({ abs: 0, seek: true }),
-      jumpLastSegment: () => jumpSeg({ abs: cutSegments.length - 1 }),
-      jumpSeekLastSegment: () => jumpSeg({ abs: cutSegments.length - 1, seek: true }),
-      jumpCutStart,
-      jumpCutEnd,
-      jumpTimelineStart,
-      jumpTimelineEnd,
-      timelineZoomIn: () => zoomRel(1),
-      timelineZoomOut: () => zoomRel(-1),
-      batchPreviousFile: () => batchFileJump(-1, false),
-      batchNextFile: () => batchFileJump(1, false),
-      batchOpenPreviousFile: () => batchFileJump(-1, true),
-      batchOpenNextFile: () => batchFileJump(1, true),
-      batchOpenSelectedFile,
-      closeBatch,
-      removeCurrentSegment: () => removeWholeSegmentWithUndo(currentSegIndexSafe),
-      removeCurrentCutpoint: () => removeSegment(currentSegIndexSafe),
-      undo: () => cutSegmentsHistory.back(),
-      redo: () => cutSegmentsHistory.forward(),
-      labelCurrentSegment: () => labelSegment(currentSegIndexSafe),
-      addSegment,
-      duplicateCurrentSegment,
-      toggleLastCommands,
-      export: () => onExportPress(),
-      extractCurrentSegmentFramesAsImages,
-      extractSelectedSegmentsFramesAsImages,
-      reorderSegsByStartTime,
-      invertAllSegments,
-      fillSegmentsGaps,
-      combineOverlappingSegments,
-      combineSelectedSegments,
-      createFixedDurationSegments,
-      createNumSegments,
-      createFixedByteSizedSegments,
-      createRandomSegments,
-      alignSegmentTimesToKeyframes,
-      shuffleSegments,
-      clearSegments: clearSegmentsWithUndo,
-      toggleSegmentsList,
-      toggleStreamsSelector,
-      extractAllStreams,
-      convertFormatCurrentFile: () => userHtml5ifyCurrentFile(),
-      convertFormatBatch,
-      concatBatch,
-      toggleKeyframeCutMode: () => toggleKeyframeCut(true),
-      toggleCaptureFormat,
-      toggleStripAudio,
-      toggleStripVideo,
-      toggleStripSubtitle,
-      toggleStripThumbnail,
-      toggleStripCurrentFilter: () => applyEnabledStreamsFilter(),
-      toggleStripAll,
-      toggleDarkMode,
-      setStartTimeOffset: askStartTimeOffset,
-      deselectAllSegments,
-      selectAllSegments,
-      selectOnlyCurrentSegment,
-      editCurrentSegmentTags,
-      toggleCurrentSegmentSelected,
-      invertSelectedSegments,
-      removeSelectedSegments: removeSelectedSegmentsWithUndo,
-      fixInvalidDuration: tryFixInvalidDuration,
-      decimate: tryDecimate,
-      shiftAllSegmentTimes,
-      increaseVolume: () => setPlaybackVolume((val) => Math.min(1, val + 0.07)),
-      decreaseVolume: () => setPlaybackVolume((val) => Math.max(0, val - 0.07)),
-      makeCursorTimeZero: () => setStartTimeOffset(-commandedTimeRef.current),
-      toggleMuted,
-      copySegmentsToClipboard,
-      reloadFile: () => setCacheBuster((v) => v + 1),
-      quit: () => mainApi.quitApp(),
-      closeCurrentFile: () => { closeFileWithConfirm(); },
-      exportYouTube,
-      showStreamsSelector: handleShowStreamsSelectorClick,
-      html5ify: () => userHtml5ifyCurrentFile({ ignoreRememberedValue: true }),
-      openFilesDialog,
-      openDirDialog,
-      toggleSettings,
-      openSendReportDialog: () => { openSendReportDialogWithState(); },
-      detectBlackScenes,
-      detectSilentScenes,
-      detectSceneChanges,
-      readAllKeyframes,
-      createSegmentsFromKeyframes,
-      toggleWaveformMode,
-      toggleShowThumbnails,
-      toggleShowKeyframes,
-      showIncludeExternalStreamsDialog,
-      toggleFullscreenVideo,
-      selectAllMarkers,
-      selectSegmentsByLabel,
-      selectSegmentsByExpr,
-      labelSelectedSegments,
-      mutateSegmentsByExpr,
-
-      // also called from menu (note: no longer a toggle. Esc must be used to close it because it's a dialog now):
-      toggleKeyboardShortcuts,
-      generateOverviewWaveform,
-    };
-
-    return ret;
-  }, [togglePlaySelectedSegments, toggleLoopSelectedSegments, pause, timelineToggleComfortZoom, captureSnapshot, captureSnapshotAsCoverArt, captureSnapshotToClipboard, setCutStart, setCutEnd, cleanupFilesDialog, splitCurrentSegment, focusSegmentAtCursor, selectSegmentsAtCursor, increaseRotation, jumpCutStart, jumpCutEnd, jumpTimelineStart, jumpTimelineEnd, batchOpenSelectedFile, closeBatch, addSegment, duplicateCurrentSegment, toggleLastCommands, extractCurrentSegmentFramesAsImages, extractSelectedSegmentsFramesAsImages, reorderSegsByStartTime, invertAllSegments, fillSegmentsGaps, combineOverlappingSegments, combineSelectedSegments, createFixedDurationSegments, createNumSegments, createFixedByteSizedSegments, createRandomSegments, alignSegmentTimesToKeyframes, shuffleSegments, clearSegmentsWithUndo, toggleSegmentsList, toggleStreamsSelector, extractAllStreams, convertFormatBatch, concatBatch, toggleCaptureFormat, toggleStripAudio, toggleStripVideo, toggleStripSubtitle, toggleStripThumbnail, toggleStripAll, toggleDarkMode, askStartTimeOffset, deselectAllSegments, selectAllSegments, selectOnlyCurrentSegment, editCurrentSegmentTags, toggleCurrentSegmentSelected, invertSelectedSegments, removeSelectedSegmentsWithUndo, removeWholeSegmentWithUndo, tryFixInvalidDuration, tryDecimate, shiftAllSegmentTimes, toggleMuted, copySegmentsToClipboard, handleShowStreamsSelectorClick, openFilesDialog, openDirDialog, toggleSettings, detectBlackScenes, detectSilentScenes, detectSceneChanges, readAllKeyframes, createSegmentsFromKeyframes, toggleWaveformMode, toggleShowThumbnails, toggleShowKeyframes, showIncludeExternalStreamsDialog, toggleFullscreenVideo, selectAllMarkers, selectSegmentsByLabel, selectSegmentsByExpr, labelSelectedSegments, mutateSegmentsByExpr, toggleKeyboardShortcuts, generateOverviewWaveform, checkFileOpened, cutSegments, seekRel, keyboardSeekAccFactor, togglePlay, play, userChangePlaybackRate, goToTimecode, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, seekRelPercent, seekClosestKeyframe, shortStep, jumpSeg, zoomRel, batchFileJump, removeSegment, currentSegIndexSafe, cutSegmentsHistory, labelSegment, onExportPress, userHtml5ifyCurrentFile, toggleKeyframeCut, applyEnabledStreamsFilter, setPlaybackVolume, commandedTimeRef, closeFileWithConfirm, openSendReportDialogWithState]);
+  const mainActions = useMainActions({ togglePlaySelectedSegments, toggleLoopSelectedSegments, pause, timelineToggleComfortZoom, captureSnapshot, captureSnapshotAsCoverArt, captureSnapshotToClipboard, setCutStart, setCutEnd, cleanupFilesDialog, splitCurrentSegment, focusSegmentAtCursor, selectSegmentsAtCursor, increaseRotation, jumpCutStart, jumpCutEnd, jumpTimelineStart, jumpTimelineEnd, batchOpenSelectedFile, closeBatch, addSegment, duplicateCurrentSegment, toggleLastCommands, extractCurrentSegmentFramesAsImages, extractSelectedSegmentsFramesAsImages, reorderSegsByStartTime, invertAllSegments, fillSegmentsGaps, combineOverlappingSegments, combineSelectedSegments, createFixedDurationSegments, createNumSegments, createFixedByteSizedSegments, createRandomSegments, alignSegmentTimesToKeyframes, shuffleSegments, clearSegmentsWithUndo, toggleSegmentsList, toggleStreamsSelector, extractAllStreams, convertFormatBatch, concatBatch, toggleCaptureFormat, toggleStripAudio, toggleStripVideo, toggleStripSubtitle, toggleStripThumbnail, toggleStripAll, toggleDarkMode, askStartTimeOffset, deselectAllSegments, selectAllSegments, selectOnlyCurrentSegment, editCurrentSegmentTags, toggleCurrentSegmentSelected, invertSelectedSegments, removeSelectedSegmentsWithUndo, removeWholeSegmentWithUndo, tryFixInvalidDuration, tryDecimate, shiftAllSegmentTimes, toggleMuted, copySegmentsToClipboard, handleShowStreamsSelectorClick, openFilesDialog, openDirDialog, toggleSettings, detectBlackScenes, detectSilentScenes, detectSceneChanges, readAllKeyframes, createSegmentsFromKeyframes, toggleWaveformMode, toggleShowThumbnails, toggleShowKeyframes, showIncludeExternalStreamsDialog, toggleFullscreenVideo, selectAllMarkers, selectSegmentsByLabel, selectSegmentsByExpr, labelSelectedSegments, mutateSegmentsByExpr, toggleKeyboardShortcuts, generateOverviewWaveform, checkFileOpened, cutSegments, seekRel, keyboardSeekAccFactor, togglePlay, play, userChangePlaybackRate, goToTimecode, keyboardNormalSeekSpeed, keyboardSeekSpeed2, keyboardSeekSpeed3, seekRelPercent, seekClosestKeyframe, shortStep, jumpSeg, zoomRel, batchFileJump, removeSegment, currentSegIndexSafe, cutSegmentsHistory, labelSegment, onExportPress, userHtml5ifyCurrentFile, toggleKeyframeCut, applyEnabledStreamsFilter, setPlaybackVolume, commandedTimeRef, closeFileWithConfirm, openSendReportDialogWithState, seekAccelerationRef, setStartTimeOffset, setCacheBuster });
 
   const getKeyboardAction = useCallback((action: MainKeyboardAction) => {
     if (isImageActive) return () => undefined;
