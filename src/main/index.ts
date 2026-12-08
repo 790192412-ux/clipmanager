@@ -10,6 +10,7 @@ import debounce from 'lodash/debounce.js';
 import yargsParser from 'yargs-parser';
 import JSON5 from 'json5';
 import remote from '@electron/remote/main/index.js';
+import { existsSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert';
@@ -166,8 +167,13 @@ function createWindow() {
   logger.info('Creating window', { elapsedMs: Date.now() - processStartTime });
   const savedBounds = getSavedBounds();
 
+  // 第 75 轮：dev 下窗口/任务栏用 icon-build/app.ico（build 时会重新生成）。
+  // dev 时 import.meta.url 指向 out/main，往上两级是仓库根；打包版不依赖这里（用 exe 图标）。
+  const devIcon = fileURLToPath(new URL('../../icon-build/app.ico', import.meta.url));
+
   mainWindow = new BrowserWindow({
     ...savedBounds.options,
+    ...(isDev && existsSync(devIcon) ? { icon: devIcon } : {}),
     darkTheme: true,
     webPreferences: {
       contextIsolation: false,
