@@ -1,0 +1,1 @@
+ClipManager portable build: presence of this file stores all app data in the ./data folder next to the exe.

@@ -22,6 +22,9 @@ import { fileTypeFromFile } from 'file-type';
 import type { Asyncify } from 'type-fest';
 import mitt from 'mitt';
 
+// 第 78 轮：绿色便携（portable.txt → <exe>\data）。必须排在 logger 之前 import：
+// logger 在模块加载时就确定了 app.log 的目录，晚了日志会写回 %APPDATA%。
+import { portableStatus } from './portable.js';
 import logger from './logger.js';
 import menu from './menu.js';
 import * as configStore from './configStore.js';
@@ -318,6 +321,8 @@ const readyPromise = app.whenReady();
 async function init() {
   try {
     logger.info('ClipManager version', app.getVersion(), { isDev });
+    if (portableStatus.enabled) logger.info('portable mode on, dataDir=', portableStatus.dataDir);
+    if (portableStatus.error != null) logger.warn('portable mode: setup/migration error', portableStatus.error);
     await configStore.init({ customConfigDir: argv['configDir'] });
     logger.info('Initialized config store');
 
