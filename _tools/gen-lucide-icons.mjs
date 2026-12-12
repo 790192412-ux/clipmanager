@@ -1,9 +1,13 @@
 // 从 LocalBase 的 lucide-react 里抽取图标节点，生成 src/renderer/src/custom/lucide-icons.tsx
 // 默认尺寸/描边取自 Obsidian 实测：16px + stroke-width 2（ribbon / nav / 树 / 菜单图标一致）
 import fs from 'node:fs';
+import path from 'node:path';
 
-const SRC_DIR = 'E:/02.Areas/AI-Tools/LocalBase/node_modules/lucide-react/dist/esm/icons';
-const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src/custom/lucide-icons.tsx';
+import { REPO, repoPath } from './_paths.mjs';
+
+// lucide-react 图标源：默认用本仓库 node_modules，可用 LUCIDE_ICONS_DIR 指到别处
+const SRC_DIR = process.env.LUCIDE_ICONS_DIR ?? path.join(REPO, 'node_modules', 'lucide-react', 'dist', 'esm', 'icons');
+const OUT = repoPath('src', 'renderer', 'src', 'custom', 'lucide-icons.tsx');
 
 const NAMES = [
   'folder', 'folder-open', 'folder-plus', 'search', 'combine', 'refresh-cw',

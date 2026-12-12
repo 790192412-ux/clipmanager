@@ -2,8 +2,15 @@
 // 每条选择器前缀加 `.lb ` 作用域，输出 src/renderer/src/custom/lb.css
 import fs from 'node:fs';
 
-const SRC = 'E:/02.Areas/AI-Tools/LocalBase/src/renderer/src/styles.css';
-const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src/custom/lb.css';
+import { repoPath } from './_paths.mjs';
+
+// 来源样式表不在本仓库里：用 LB_STYLES_SRC 指向那个项目的 styles.css
+const SRC = process.env.LB_STYLES_SRC;
+if (!SRC) {
+  console.error('用法: LB_STYLES_SRC=<styles.css 的绝对路径> node _tools/build-lb-css.mjs');
+  process.exit(1);
+}
+const OUT = repoPath('src', 'renderer', 'src', 'custom', 'lb.css');
 
 // 允许出现的 class 名 —— P1.17 收紧：只留「本项目仍在使用、且 Obsidian 原文里没有对应物」的那批。
 // 已剔除：ribbon*（换 .workspace-ribbon）、side-switch/view-switch-btn（换 .workspace-tab-header*）、

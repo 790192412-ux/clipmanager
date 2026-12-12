@@ -5,14 +5,16 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 
+import { OBSIDIAN_EXE, repoPath } from './_paths.mjs';
+
 // 本机 node 是 Electron 内置的，遇到 .asar 路径会被 asar 拦截层劫持 → 关掉
 process.noAsar = true;
 
 const ROOT = path.join(os.tmpdir(), 'obs-probe-left');
 const profile = path.join(ROOT, 'profile');
 const vault = path.join(ROOT, 'vault');
-const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-left.json';
-const LOG = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-probe.log';
+const OUT = repoPath('_obs-left.json');
+const LOG = repoPath('_obs-probe.log');
 const log = (m) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch { /* ignore */ } };
 fs.writeFileSync(LOG, '');
 process.on('uncaughtException', (e) => { log('UNCAUGHT ' + (e && e.stack ? e.stack : e)); process.exit(1); });
@@ -35,7 +37,7 @@ if (!fs.existsSync(path.join(profile, 'obsidian-1.14.4.asar')) && fs.existsSync(
 
 const PORT = 9261;
 log('launch');
-const child = spawn('D:\\Program Files\\Obsidian\\Obsidian.exe', [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`, vault], { stdio: 'ignore' });
+const child = spawn(OBSIDIAN_EXE, [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`, vault], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let page = null;
@@ -159,7 +161,7 @@ try {
   fs.writeFileSync(OUT, JSON.stringify({ base, menu }, null, 2), 'utf8');
   log('written');
   const shot = await send('Page.captureScreenshot', { format: 'png' });
-  if (shot.result?.data) fs.writeFileSync('E:/02.Areas/AI-Tools/ClipManager-dev/_obs-left.png', Buffer.from(shot.result.data, 'base64'));
+  if (shot.result?.data) fs.writeFileSync(repoPath('_obs-left.png'), Buffer.from(shot.result.data, 'base64'));
 } finally {
   try { ws.close(); } catch { /* ignore */ }
   child.kill();

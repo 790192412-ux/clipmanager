@@ -1,8 +1,11 @@
 // 从 Obsidian 官方 app.css 里抽出与「侧栏头部 / 图标按钮」相关的规则（原文，不改值）
 import fs from 'node:fs';
 
-const SRC = 'E:/02.Areas/AI-Tools/ClipManager-dev/_tools/obsidian-app.css';
-const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_tools/obsidian-sidebar-rules.css';
+import { repoPath } from './_paths.mjs';
+
+// 来源：Obsidian 安装目录里的官方 app.css，自行拷到下面这个位置（该文件不入库）
+const SRC = repoPath('_tools', 'obsidian-app.css');
+const OUT = repoPath('_tools', 'obsidian-sidebar-rules.css');
 
 const KEYS = [
   '--icon-size', '--icon-color', '--icon-opacity',

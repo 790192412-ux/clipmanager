@@ -15,6 +15,7 @@ export function getAboutPanelOptions() {
     '',
     `LosslessCut © 2016-${copyrightYear} Mikael Finstad`,
     'ClipManager modifications © 2026 梦生',
+    '源码 / Source: https://github.com/790192412-ux/clipmanager',
   ];
 
   const aboutPanelOptions: AboutPanelOptionsOptions = {

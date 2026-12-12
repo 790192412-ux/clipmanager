@@ -6,7 +6,7 @@
 
 > 以本地素材库为中心，管理文件夹/路径、浏览素材、片段预命名，再用无损剪切把需要的部分拿出来。
 
-本项目**不是** LosslessCut 官方版本，以 **GPL-2.0-only** 开源。界面借鉴 Obsidian/LocalBase 的视觉，但**不依赖 Obsidian**；卸载 Obsidian 不影响使用。
+本项目**不是** LosslessCut 官方版本，以 **GPL-2.0-only** 开源。界面借鉴 Obsidian 的视觉，但**不依赖 Obsidian**；卸载 Obsidian 不影响使用。
 
 ## 现在能做什么
 
@@ -17,6 +17,14 @@
 - 图片查看器：缩放、平移、旋转
 - 工程自动保存：`.clipmanager/<文件名>-proj.cmproj`
 - 旧 `.llc` 工程只读兼容；新的保存一律写 `.cmproj`
+
+## 下载与使用（绿色版）
+
+- `pack-win` 的产物是**绿色 zip**：`dist\ClipManager-win-x64.zip`。解压到任意目录，双击 `ClipManager.exe` 就能用——**不安装进系统、不需要管理员权限**。
+- **配置也跟包走**：exe 旁的 `portable.txt` 存在时，所有应用数据（配置、缓存、localStorage、会话、`app.log`）都写在 exe 同级的 `data\` 目录里，`%APPDATA%` 不留东西。移动/备份整个文件夹 = 连配置一起搬走。
+- 首次启动会自动从旧的 `%APPDATA%\ClipManager\config.json` 复制一份配置过来（只复制一次，不覆盖 `data\config.json`）。
+- 升级：用新 zip 解压覆盖旧目录即可，`data\` 会保留。**卸载/清理时注意**：删掉 zip 解压出来的目录 = 连配置、最近素材库、标签页一起删掉，要留着就先备份 `data\`。
+- 包内自带 FFmpeg，解压即用、不用另装。许可与第三方声明在解压根目录：`LICENSE`、`NOTICE.md`、`licenses\`；源码与本项目许可见仓库 <https://github.com/790192412-ux/clipmanager>。
 
 ## 环境
 
@@ -58,7 +66,7 @@ node .yarn/releases/yarn-4.18.0.cjs pack-win
 ## 配置迁移
 
 - 旧版：`%APPDATA%\LosslessCut`
-- 新版：`%APPDATA%\ClipManager`
+- 新版：绿色 zip（exe 旁有 `portable.txt`）→ `<解压目录>\data`；没有 `portable.txt` 的构建 → `%APPDATA%\ClipManager`
 - 首次启动会自动复制旧 `config.json`、`Local Storage`、`Session Storage`（最近素材库、标签页、文件树展开状态）
 - dev 与打包版的 localStorage 按 origin 分开；如果某一侧看不到最近素材库/标签页，重新打开一次文件夹即可
 - 旧目录保留作回滚；确认新版正常后可手动删

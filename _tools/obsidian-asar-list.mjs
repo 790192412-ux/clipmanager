@@ -1,7 +1,9 @@
 // 读 Obsidian 安装目录里的 asar，列出内部文件（只读，不改任何东西）
 import fs from 'node:fs';
 
-const ASAR = process.argv[2] ?? 'D:/Program Files/Obsidian/resources/obsidian.asar';
+import { OBSIDIAN_ASAR } from './_paths.mjs';
+
+const ASAR = process.argv[2] ?? OBSIDIAN_ASAR;
 
 const fd = fs.openSync(ASAR, 'r');
 const head = Buffer.alloc(16);

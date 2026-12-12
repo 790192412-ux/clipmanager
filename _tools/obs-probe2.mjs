@@ -4,18 +4,20 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 
+import { OBSIDIAN_EXE, repoPath } from './_paths.mjs';
+
 process.noAsar = true;
 
 const ROOT = path.join(os.tmpdir(), 'obs-probe-left');
 const profile = path.join(ROOT, 'profile');
 const vault = path.join(ROOT, 'vault');
-const OUT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-menu.json';
-const LOG = 'E:/02.Areas/AI-Tools/ClipManager-dev/_obs-probe2.log';
+const OUT = repoPath('_obs-menu.json');
+const LOG = repoPath('_obs-probe2.log');
 const log = (m) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch { /* ignore */ } };
 fs.writeFileSync(LOG, '');
 
 const PORT = 9262;
-const child = spawn('D:\\Program Files\\Obsidian\\Obsidian.exe', [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`], { stdio: 'ignore' });
+const child = spawn(OBSIDIAN_EXE, [`--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let page = null;

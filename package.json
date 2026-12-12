@@ -172,6 +172,24 @@
         "to": "locales"
       }
     ],
+    "extraFiles": [
+      {
+        "from": "LICENSE",
+        "to": "."
+      },
+      {
+        "from": "NOTICE.md",
+        "to": "."
+      },
+      {
+        "from": "portable.txt",
+        "to": "."
+      },
+      {
+        "from": "licenses",
+        "to": "licenses"
+      }
+    ],
     "win": {
       "signExecutable": false,
       "target": [

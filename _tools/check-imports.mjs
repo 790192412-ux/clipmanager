@@ -2,8 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = 'E:/02.Areas/AI-Tools/ClipManager-dev/src/renderer/src';
-const REPORT = 'E:/02.Areas/AI-Tools/ClipManager-dev/_imports-report.txt';
+import { repoPath } from './_paths.mjs';
+
+const ROOT = repoPath('src', 'renderer', 'src');
+const REPORT = repoPath('_imports-report.txt');
 
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
