@@ -4,9 +4,7 @@
 
 ## 先读什么
 
-开工前先读 Obsidian 索引，按 L2 路由定点读 L3，不要全量读文档：
-
-`D:\02.Areas\ObsidianVaults\梦生的软件测试库\梦生的本地文档库\1.🚀短期项目 (Projects)\开源LosslessCut定制\00.索引-分层读取.md`
+开工前先读 Obsidian 项目文档（不在本仓库内）里的索引，按 L2 路由定点读 L3，不要全量读文档。
 
 > 文档目录名保留为历史；ClipManager 不依赖 Obsidian，Obsidian 只是写文档/参考界面用的工具。
 
@@ -17,7 +15,7 @@
 3. **UI 改动必须成对截图**（改前/改后，同窗口大小、同滚动位置），放 `_shots/`。
 4. **不碰 FFmpeg 执行链路和剪切参数语义**（会破坏「无损」这个前提）。
 5. **文档没回填不算完成**；改完 Obsidian 文档后运行：
-   `node "D:\02.Areas\ObsidianVaults\梦生的软件测试库\梦生的本地文档库\1.🚀短期项目 (Projects)\开源LosslessCut定制\相关文档\采集工具\build_index.mjs"`
+   `node "相关文档/采集工具/build_index.mjs"`（在 Obsidian 项目文档目录下运行）
 6. **不要用 PowerShell 的 `Get-Content`/`Set-Content` 改源码**（PS 5.1 按 ANSI 读 UTF-8，会破坏中文和换行），用编辑工具。
 7. **命令执行**：单条 ≤ 15 秒；禁止 `Sleep` 轮询；长任务后台 + 日志；GUI 进程不要 `-Wait`。
 8. **截图/点按钮按 pid**，不要按窗口标题（dev 版与正式版同名）。
@@ -39,7 +37,7 @@ node .yarn/releases/yarn-4.18.0.cjs build
 
 ## 开发与目录
 
-- 仓库：`E:\02.Areas\AI-Tools\ClipManager-dev`
+- 仓库：本仓库根目录（`git rev-parse --show-toplevel`）
 - 启动：双击 `ClipManager-dev.vbs`。VBS 会自动判断：main/preload 未变走 `dev:ui`（rendererOnly），变了走完整 `dev`；也可以手动 `node .yarn/releases/yarn-4.18.0.cjs dev` / `dev:ui`
 - dev 端口 `127.0.0.1:3001`；日志 `_logs/dev.out.log` / `_logs/dev.err.log`；模式 `_logs/dev.mode.log`；应用日志 `app.log`
 - 无 HMR 的快速预览：`node .yarn/releases/yarn-4.18.0.cjs preview:fast`（需先 `build`）
@@ -57,7 +55,7 @@ node .yarn/releases/yarn-4.18.0.cjs build
 
 ## 不该做的事
 
-- 不要重新添加 `origin`/`upstream`，不要 merge/rebase 上游。
+- `origin` 只用于发布（push 本仓库代码），**不用于同步上游**；不要添加 `upstream`，不要 fetch/rebase/merge 上游。
 - 不要恢复自动更新、What's new、`losslesscut.mifi.no` 配置拉取、Help 外链。
 - 不要恢复 `checkAppPath` / store 遥测 / MAS 分支。
 - 不要提交 `node_modules/`、`ffmpeg/`、`dist/`、`out/`、`_logs/`、`_shots/`。
@@ -65,4 +63,4 @@ node .yarn/releases/yarn-4.18.0.cjs build
 
 ## 许可证
 
-基座为 mifi/lossless-cut（GPL-2.0-only）。保留 `LICENSE`、上游版权声明和源码中的历史注释；本项目仅自用，不对外分发。
+基座为 mifi/lossless-cut（GPL-2.0-only）。保留 `LICENSE`、上游版权声明和源码中的历史注释。本项目以 GPL-2.0-only 开源发布（源码见 `NOTICE.md`）；分发二进制时须遵守 GPL-2.0：提供对应源码、保留版权与许可证、注明「基于 mifi/lossless-cut 修改」。

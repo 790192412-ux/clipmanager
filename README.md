@@ -1,12 +1,12 @@
 # ClipManager（剪辑素材管理器）
 
-个人自用的本地剪辑素材库，基座为上游 `mifi/lossless-cut` **3.70.1**（GPL-2.0-only）。
+本地剪辑素材库（个人项目），基座为上游 `mifi/lossless-cut` **3.70.1**（GPL-2.0-only）。
 
 核心不是“再做一个剪辑器”，而是：
 
 > 以本地素材库为中心，管理文件夹/路径、浏览素材、片段预命名，再用无损剪切把需要的部分拿出来。
 
-本项目**不是** LosslessCut 官方版本，也不对外分发。界面借鉴 Obsidian/LocalBase 的视觉，但**不依赖 Obsidian**；卸载 Obsidian 不影响使用。
+本项目**不是** LosslessCut 官方版本，以 **GPL-2.0-only** 开源。界面借鉴 Obsidian/LocalBase 的视觉，但**不依赖 Obsidian**；卸载 Obsidian 不影响使用。
 
 ## 现在能做什么
 
@@ -27,7 +27,7 @@
 ## 开发
 
 ```powershell
-cd E:\02.Areas\AI-Tools\ClipManager-dev
+cd clipmanager
 
 # 推荐：双击 ClipManager-dev.vbs（无控制台窗口）
 # 或手动：
@@ -73,9 +73,7 @@ node .yarn/releases/yarn-4.18.0.cjs pack-win
 
 ## 文档
 
-项目记录在 Obsidian 库（目录名保留为历史）：
-
-`D:\02.Areas\ObsidianVaults\梦生的软件测试库\梦生的本地文档库\1.🚀短期项目 (Projects)\开源LosslessCut定制\00.索引-分层读取.md`
+完整的设计/开发记录在作者本地的 Obsidian 库中（**不在本仓库内**）；仓库内只保留 `README.md`、`CUSTOM.md`、`NOTICE.md`、`AGENTS.md`。
 
 Obsidian 只是文档/设计参考，不是运行时依赖。
 
@@ -91,7 +89,9 @@ node .yarn/releases/yarn-4.18.0.cjs test run
 
 ## 许可证与归属
 
+本项目以 **GPL-2.0-only** 开源，源码：<https://github.com/790192412-ux/clipmanager>
+
 - 基于 [mifi/lossless-cut](https://github.com/mifi/lossless-cut)，原项目 **GPL-2.0-only**
-- `LICENSE` 原样保留；源码中的上游版权与历史注释保留
-- LosslessCut 名称、原始图标与官网视觉归原作者所有
-- 本项目仅自用，不对外分发；如将来分发，必须继续以 GPL-2.0 提供源码，并更换名称/图标、注明「基于 mifi/lossless-cut 修改」
+- `LICENSE` 原样保留；源码中的上游版权与历史注释保留；版权与第三方组件见 `NOTICE.md`
+- LosslessCut 名称、原始图标与官网视觉归原作者所有；本项目使用自己的名称与图标
+- 任何人分发本项目二进制时须：① 提供对应源码；② 保留版权与许可证声明；③ 注明「基于 mifi/lossless-cut 修改」

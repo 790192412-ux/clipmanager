@@ -3,7 +3,7 @@
 - 名称：**ClipManager（剪辑素材管理器）**
 - 基座：`mifi/lossless-cut` **3.70.1**（上游 `master` 快照）
 - 许可证：**GPL-2.0-only**，`LICENSE` 原样保留
-- 状态：**已与上游断连**（无 remote、无 upstream 历史、无自动同步）
+- 状态：**已与上游断连**（`origin` 只用于发布，不用于同步上游；无 `upstream`、无自动同步）
 - 内部名/exe：`ClipManager`
 - 显示名：`剪辑素材管理器`
 - 包名/AppID：`clipmanager-personal` / `com.mengsheng.clipmanager`
@@ -64,4 +64,5 @@
 ## 许可证与归属
 
 - 上游代码与界面设计归 Mikael Finstad 及贡献者所有，GPL-2.0-only。
-- 本项目仅自用，不对外分发；如未来分发，必须继续以 GPL-2.0 提供源码，并更换名称/图标、注明「基于 mifi/lossless-cut 修改」。
+- 本项目以 **GPL-2.0-only** 开源，源码：<https://github.com/790192412-ux/clipmanager>；版权与第三方组件见 `NOTICE.md`。
+- 任何人分发本项目（含二进制）时须：① 提供对应源码；② 保留版权与许可证声明；③ 注明「基于 mifi/lossless-cut 修改」；不得使用 LosslessCut 的名称/图标冒充官方版。
